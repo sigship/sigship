@@ -31,23 +31,23 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         },
         "cors-wildcard": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": false,
+          "note": "Supabase's standard CORS header on a public newsletter signup; nothing to protect."
         }
       },
       "missed": []
@@ -59,23 +59,23 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         },
         "cors-wildcard": {
           "count": 2,
-          "label": null,
-          "note": ""
+          "label": false,
+          "note": "Supabase's standard CORS header on functions called by the server with a bearer token."
         }
       },
       "missed": []
@@ -87,13 +87,18 @@
       "findings": {
         "rls-open-write": {
           "count": 10,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "Any signed-in user can change or delete every row; the authors mark these to be narrowed."
+        },
+        "ai-route-no-rate-limit": {
+          "count": 2,
+          "label": true,
+          "note": "Two AI functions any signed-in user can call with no limit."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         }
       },
       "missed": []
@@ -105,11 +110,14 @@
       "findings": {
         "secret-in-logs": {
           "count": 2,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "A backend script prints every user's stored password field, some not yet hashed."
         }
       },
-      "missed": []
+      "missed": [
+        "no-error-boundary",
+        "no-error-tracking"
+      ]
     },
     "https://github.com/SankrityaT/InstaCare": {
       "tool": "lovable",
@@ -118,18 +126,18 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -164,18 +172,23 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
+        },
+        "no-tests": {
+          "count": 1,
+          "label": true,
+          "note": "The only test is the placeholder that checks true is true."
         },
         "cors-wildcard": {
           "count": 4,
-          "label": null,
-          "note": ""
+          "label": false,
+          "note": "Supabase's standard CORS header; the endpoint uses a bearer token, so * exposes nothing."
         }
       },
       "missed": []
@@ -210,18 +223,18 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -233,18 +246,18 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -254,20 +267,25 @@
       "set": "dev",
       "commit": "fc4a11737def870dc6a16e967c10a1aeb3b826e4",
       "findings": {
+        "role-in-local-storage": {
+          "count": 2,
+          "label": true,
+          "note": "Admin login is checked in the browser and kept as a constant flag in localStorage."
+        },
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -279,18 +297,18 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -368,23 +386,23 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         },
         "secret-in-logs": {
           "count": 2,
-          "label": null,
-          "note": ""
+          "label": false,
+          "note": "A one-time setup script prints a refresh token for the developer to copy."
         }
       },
       "missed": []
@@ -394,25 +412,20 @@
       "set": "dev",
       "commit": "26282cf348b7c7782a6f701b74a804ba4fe55eee",
       "findings": {
-        "unsanitized-html": {
-          "count": 1,
-          "label": null,
-          "note": ""
-        },
         "cors-wildcard": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "Relays a service on 127.0.0.1 with any origin allowed, so any site can read it through the visitor's browser."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -429,18 +442,18 @@
         },
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -457,18 +470,18 @@
         },
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No test files."
         }
       },
       "missed": []
@@ -541,11 +554,14 @@
       "findings": {
         "unsanitized-html": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "Rich-text competition descriptions go onto a public page with no sanitiser."
         }
       },
-      "missed": []
+      "missed": [
+        "no-error-tracking",
+        "no-tests"
+      ]
     },
     "https://github.com/papotte/stundenzettel": {
       "tool": "cursor",
@@ -554,13 +570,13 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         }
       },
       "missed": []
@@ -599,19 +615,19 @@
       "commit": "a5229af4bfae0282636dec38ebe626656d634c0f",
       "findings": {
         "rls-open-write": {
-          "count": 24,
-          "label": null,
-          "note": ""
+          "count": 18,
+          "label": true,
+          "note": "Any signed-up user can write club data, and anyone can insert wallets."
         },
         "rls-missing": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "A rollback backup table is left without row level security."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         }
       },
       "missed": []
@@ -623,6 +639,11 @@
       "findings": {
         "rls-open-write": {
           "count": 6,
+          "label": null,
+          "note": ""
+        },
+        "ai-route-no-rate-limit": {
+          "count": 10,
           "label": null,
           "note": ""
         },
@@ -641,8 +662,8 @@
       "findings": {
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
@@ -651,8 +672,8 @@
         },
         "cors-wildcard": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": false,
+          "note": "Supabase's standard CORS header on an admin function that checks the caller."
         }
       },
       "missed": []
@@ -682,23 +703,18 @@
       "findings": {
         "no-error-boundary": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "React app with no error boundary or error page."
         },
         "no-error-tracking": {
           "count": 1,
-          "label": null,
-          "note": ""
+          "label": true,
+          "note": "No error tracking package or script anywhere."
         },
         "no-tests": {
           "count": 1,
           "label": true,
           "note": "The test script only runs the linter."
-        },
-        "secret-in-logs": {
-          "count": 1,
-          "label": null,
-          "note": ""
         }
       },
       "missed": []

@@ -89,7 +89,9 @@ function labelsTemplate(repos) {
     const prev = existing.repos?.[r.url] ?? {};
     const findings = {};
     for (const [id, count] of Object.entries(r.checks)) {
-      findings[id] = { count, label: prev.findings?.[id]?.label ?? null, note: prev.findings?.[id]?.note ?? '' };
+      const was = prev.findings?.[id] ?? {};
+      // real: how many of the findings are right when only some are. Dropped when the count changes, so it is re-checked.
+      findings[id] = { count, label: was.label ?? null, note: was.note ?? '', ...(was.real != null && was.count === count ? { real: was.real } : {}) };
     }
     out.repos[r.url] = { tool: r.tool, set: r.set, commit: r.commit, findings, missed: prev.missed ?? [] };
   }
@@ -99,21 +101,30 @@ function labelsTemplate(repos) {
 function score() {
   const labels = JSON.parse(readFileSync(LABELS, 'utf8'));
   const per = {};
-  for (const { id } of RULES) per[id] = { yes: 0, no: 0, unlabelled: 0, missed: 0 };
+  for (const { id } of RULES) per[id] = { yes: 0, no: 0, unlabelled: 0, missed: 0, right: 0, wrong: 0 };
   for (const repo of Object.values(labels.repos)) {
     for (const [id, f] of Object.entries(repo.findings ?? {})) {
       if (f.label === true) per[id].yes += 1;
       else if (f.label === false) per[id].no += 1;
       else per[id].unlabelled += 1;
+      // Per finding: a true label counts every finding as right unless real says how many are.
+      if (f.label === true) {
+        const real = f.real ?? f.count;
+        per[id].right += real;
+        per[id].wrong += f.count - real;
+      } else if (f.label === false) per[id].wrong += f.count;
     }
     for (const id of repo.missed ?? []) if (per[id]) per[id].missed += 1;
   }
-  console.log(`${'check'.padEnd(26)} real  false  unlabelled  missed  precision`);
+  // Counted per repository and check (a check that fires in a repo is one unit), and per finding.
+  console.log(`${'check'.padEnd(26)} real  false  unlabelled  missed  precision  findings right/wrong`);
+  const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(0)}%` : 'n/a');
+  const sum = { yes: 0, no: 0, right: 0, wrong: 0, missed: 0 };
   for (const [id, p] of Object.entries(per)) {
-    const labelled = p.yes + p.no;
-    const precision = labelled ? `${((p.yes / labelled) * 100).toFixed(0)}%` : 'n/a';
-    console.log(`${id.padEnd(26)} ${String(p.yes).padStart(4)}  ${String(p.no).padStart(5)}  ${String(p.unlabelled).padStart(10)}  ${String(p.missed).padStart(6)}  ${precision.padStart(9)}`);
+    for (const k of Object.keys(sum)) sum[k] += p[k];
+    console.log(`${id.padEnd(26)} ${String(p.yes).padStart(4)}  ${String(p.no).padStart(5)}  ${String(p.unlabelled).padStart(10)}  ${String(p.missed).padStart(6)}  ${pct(p.yes, p.yes + p.no).padStart(9)}  ${String(p.right).padStart(9)}/${p.wrong}`);
   }
+  console.log(`${'all'.padEnd(26)} ${String(sum.yes).padStart(4)}  ${String(sum.no).padStart(5)}  ${''.padStart(10)}  ${String(sum.missed).padStart(6)}  ${pct(sum.yes, sum.yes + sum.no).padStart(9)}  ${String(sum.right).padStart(9)}/${sum.wrong}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

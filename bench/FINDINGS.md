@@ -2,7 +2,7 @@
 
 ## 0.5.0 results
 
-0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below and scores the same on all 713.
+0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below and 0.5.2 adds 12 from hand-labelling. On all 725, 0.5.2 gives 99.5% precision and 100% recall.
 
 **Read these numbers with care.** The changes were made to fix what these cases found, so the cases now measure whether the fixes work, not how accurate the checks are on code nobody has looked at. The figure that has not been fitted is the held-out set of real repositories in `HELD-OUT.md`, and it has not been re-run for 0.5.0 yet. Quote 0.5.0's planted-case numbers only with this caveat.
 
@@ -26,15 +26,15 @@
 | no-tests | 100.0% | 59.1% | 100% | 100% |
 | no-lockfile | 90.5% | 95.0% | 100% | 100% |
 
-### Real repositories, same code (0.5.1)
+### Real repositories, same code (0.5.1 and 0.5.2)
 
 `node bench/real.js --pin` scans each repository at the commit recorded on 10 Nov, so 0.3.2 and 0.5.1 are compared on the same code. One of the 30 repositories has since been deleted from GitHub, so 29 were scanned.
 
-| set | repos | NO-GO on 0.3.2 | NO-GO on 0.5.1 | with a SEV-1 on 0.3.2 | with a SEV-1 on 0.5.1 |
-|---|---|---|---|---|---|
-| dev | 19 | 5 | 6 | 3 | 2 |
-| held-out | 10 | 6 | 6 | 4 | 6 |
-| all | 29 | 11 | 12 | 7 | 8 |
+| set | repos | NO-GO on 0.3.2 | NO-GO on 0.5.1 | NO-GO on 0.5.2 | with a SEV-1 on 0.3.2 | with a SEV-1 on 0.5.2 |
+|---|---|---|---|---|---|---|
+| dev | 19 | 5 | 6 | 6 | 3 | 2 |
+| held-out | 10 | 6 | 6 | 6 | 4 | 6 |
+| all | 29 | 11 | 12 | 12 | 7 | 8 |
 
 **Dev set.** We read every finding that changed between 0.4.1 and 0.5.1, 12 in all, and 11 of the changes are right:
 
@@ -44,6 +44,31 @@
 0.5.0 also raised three false alarms in the dev set that 0.5.1 fixes, each now a planted case: a bring-your-own-key page where visitors type their own key (`ai-key-in-browser` miss/21 and 22), HTML from a markdown renderer that escapes in another file (`unsanitized-html` miss/22), and the app's own SVG map (miss/23), plus chart CSS in `<style>` (miss/24). New hit cases guard each change: `ai-key-in-browser` hit/21 and 22, `unsanitized-html` hit/22 and 23.
 
 **Held-out set.** Counts only; none of these repositories was read. Two more have a SEV-1, one from `secret-in-code` and one from `public-env-secret`, both checks that gained patterns in 0.5.0. One more has `unsanitized-html`, one more has `no-tests`, and one fewer has `secret-in-logs`. Whether these are right will only be known when the held-out set is labelled, the last step before publishing hand-labelled precision.
+
+### Hand labels, dev set (0.5.2)
+
+Every finding in the 19 dev repositories was read and labelled in `labels.json`: right (a problem a careful reviewer would fix before launch) or a false alarm. Each repository was also searched for problems the checks missed. `node bench/real.js --score` prints the table. **These figures are fitted:** 0.5.2 was changed because of what this labelling found, and the dev set is the one we tune on. The held-out set is still unlabelled.
+
+| | right | false alarm | precision |
+|---|---|---|---|
+| a check firing in a repository, on 0.5.1 | 50 | 8 | 86% |
+| a check firing in a repository, on 0.5.2 | 53 | 6 | 90% |
+| single findings, on 0.5.2 | 83 | 11 | 88% |
+| single findings of the checks that block a launch (SEV-1 and SEV-2), on 0.5.2 | 36 | 1 | 97% |
+
+On 0.5.2, 6 of the 19 dev repositories get a NO-GO, and 5 of those are right. The sixth is the bundled game text above.
+
+What the labelling changed in 0.5.2, each with planted cases:
+
+- **False alarms fixed.** `rls-open-write` skipped `to service_role` but not `to "service_role"`, the quoted form `supabase db dump` writes; six policies in one baseline were reported. `unsanitized-html` now trusts a function defined in the same file when that file escapes `<` itself, such as an SVG builder. `secret-in-logs` no longer treats a push or device token as a credential.
+- **Misses fixed.** An admin flag the browser sets to a constant (`setItem('adminToken', 'admin-authenticated')`) or compares with one is now reported by `role-in-local-storage`; an admin token from the server is left alone. A test file whose only assertion is `expect(true).toBe(true)`, the placeholder some app builders add, no longer counts as a test. `ai-route-no-rate-limit` was silenced by limiter words anywhere in the project, such as a GitHub "rate limit reached" message or `status === 429` handling an upstream limit. It now counts a limiter only in the route, the files it imports, the files that import it, middleware, server entry files, and files that register a global guard. A Supabase `_shared` folder is a helper, not a route.
+
+Still wrong on 0.5.2, with proposals:
+
+- **`cors-wildcard`: 8 of 9 findings in the dev set are false alarms.** All 8 are Supabase's standard edge-function CORS header on endpoints that authenticate with a bearer token. A browser never sends that token to another site's request, so `*` exposes nothing that a direct request could not reach. The one right finding relays a service on `127.0.0.1`, where `*` lets any site read it through the visitor's browser. Proposal: report `*` only when the response depends on something the browser adds by itself (cookies, a session, the visitor's network position, such as a localhost or intranet address), and report a reflected origin with credentials allowed as SEV-2. It is SEV-3, so it never changes a verdict.
+- **`secret-in-logs`:** a one-time setup script that prints a refresh token for the developer to copy. No safe rule found.
+- **`unsanitized-html`:** HTML from the app's own bundled text. No safe rule found.
+- **Missed: project checks in sub-folders.** Two repositories keep the app in `frontend/` or `apps/*` with no app at the root, and `no-error-boundary`, `no-error-tracking` and `no-tests` only read the root `package.json`, so 4 findings were missed. Proposal: run them for each `package.json` that has a front-end framework or a server.
 
 Where 0.5.0 differs from the proposals:
 

@@ -12,7 +12,7 @@ const Buffer = globalThis.Buffer || {
   },
 };
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.5.2";
 
 // Every SIGSHIP check lives here. A check is plain data plus one small function.
 // Checks only read files. They never call the network and never print a secret.
@@ -429,7 +429,8 @@ const RULES = [
           const stmt = hit.match[0];
           const isRead = /\bfor\s+select\b/i.test(stmt);
           const open = /(using|with\s+check)\s*\(+\s*(?:true|1\s*=\s*1)\s*\)+/i.test(stmt);
-          const staffOnly = /\bto\s+service_role\b/i.test(stmt);
+          // service_role and supabase_admin skip row level security anyway. A dump quotes the name: TO "service_role".
+          const staffOnly = /\bto\s+"?(?:service_role|supabase_admin)"?(?![\w"])/i.test(stmt);
           if (open && !isRead && !staffOnly) out.push({ file: hit.file, line: hit.line, detail: 'This write policy has a condition that is always true.' });
         }
       }
@@ -520,13 +521,29 @@ const RULES = [
       // and a TODO that says "rate limiting" is a comment, which codeOf leaves out.
       const limiter = /rate.?limit|ratelimit|slowapi|arcjet|tokenBucket|\bquota\b|\b429\b|Too Many Requests|@nestjs\/throttler|Throttler(?:Module|Guard)|@Throttle\(/i;
       const isServer = (f) => !NOT_SHIPPED.test(f.path) && CODE.test(f.path) && (SERVER_PATH.test(f.path) || (SERVER_ENTRY.test(f.path) && STARTS_SERVER.test(f.text)));
-      const server = files.filter(isServer);
-      if (files.some((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && limiter.test(codeOf(f)))) return [];
+      // Supabase never deploys a functions folder whose name starts with _, such as _shared: it is a helper, not a route.
+      const server = files.filter((f) => isServer(f) && !/(^|\/)supabase\/functions\/_[^/]+\//.test(f.path));
+      // A 429 the code compares against is an upstream limit it handles, not a limit on its own callers.
+      const limited = (g) => limiter.test(codeOf(g).replace(/[=!]==?\s*429\b/g, ''));
+      const shipped = files.filter((g) => CODE.test(g.path) && !NOT_SHIPPED.test(g.path));
+      // Middleware and server entry files limit every route; anywhere else, only the route's own files count.
+      // So do files that register middleware (app.use) or a global guard (NestJS ThrottlerModule, APP_GUARD).
+      const global = shipped.filter(
+        (g) =>
+          /(^|\/)middleware\.(c|m)?(j|t)s$/.test(g.path) ||
+          (SERVER_ENTRY.test(g.path) && STARTS_SERVER.test(g.text)) ||
+          /\bapp\.use\(|ThrottlerModule|APP_GUARD/.test(codeOf(g)),
+      );
+      if (global.some(limited)) return [];
       const calls = /chat\.completions\.create|messages\.create\(|responses\.create\(|api\.openai\.com|api\.anthropic\.com|generateContent\(|\b(?:streamText|generateText|generateObject|streamObject)\s*\(/;
       const byPath = indexByPath(files);
+      const importers = new Map();
+      for (const g of shipped) for (const h of importedFiles(g, byPath)) importers.set(h.path, [...(importers.get(h.path) ?? []), g]);
       const out = [];
       for (const f of server) {
         const text = codeOf(f);
+        // The route, the files it imports, and the files that import it (a router mounted behind app.use(limiter)).
+        if ([f, ...importedFiles(f, byPath), ...(importers.get(f.path) ?? [])].some(limited)) continue;
         if (calls.test(text)) {
           out.push({ file: f.path, line: firstLine(f, calls, text), detail: 'This route calls a paid AI API and the project has no rate limiter.' });
           continue;
@@ -546,10 +563,16 @@ const RULES = [
     fix: 'Store roles in the database and check them on the server for every protected action. Treat anything in the browser as user input.',
     run({ files }) {
       const roleKey = `['"\`](?:isAdmin|is_admin|admin|role|roles|userRole|user_role|permissions|isSuperuser|is_superuser)['"\`]`;
+      // adminToken, admin_auth, isAdminLoggedIn, admin-session: an admin login state, not a preference.
+      const ADMIN_KEY = `['"\`][\\w-]*admin[\\w-]*(?:token|auth|logged|login|session|access)[\\w-]*['"\`]`;
       const patterns = [
         new RegExp(`(?:localStorage|sessionStorage)(?:\\.(?:get|set)Item\\(\\s*|\\[\\s*)${roleKey}`),
         /(?:localStorage|sessionStorage)\.getItem\([^)]*\)[^;\n]*\)\s*(?:\?\.|\.)(?:role|roles|isAdmin|is_admin|permissions)\b/,
         /Cookies\.get\(\s*['"](?:role|isAdmin|is_admin|admin|permissions)['"]/,
+        // An admin session flag the browser sets to a constant: setItem('adminToken', 'admin-authenticated').
+        // A real token from the server (setItem('adminToken', data.token)) is not a constant and is left alone.
+        new RegExp(`(?:localStorage|sessionStorage)\\.setItem\\(\\s*${ADMIN_KEY}\\s*,\\s*(?:['"\`][^'"\`$]*['"\`]|true|1)\\s*\\)`, 'i'),
+        new RegExp(`(?:localStorage|sessionStorage)\\.getItem\\(\\s*${ADMIN_KEY}\\s*\\)\\s*[!=]==?\\s*(?:['"\`]|true\\b)`, 'i'),
       ];
       const out = [];
       for (const f of files) {
@@ -557,6 +580,11 @@ const RULES = [
         const text = codeOf(f);
         for (const regex of patterns) {
           for (const hit of findAll(f, regex, text)) out.push({ file: hit.file, line: hit.line, detail: 'A role is read from or saved to browser storage.' });
+        }
+        // const token = localStorage.getItem('adminToken'), and later token === 'admin-authenticated'.
+        for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*=\\s*(?:localStorage|sessionStorage)\\.getItem\\(\\s*${ADMIN_KEY}\\s*\\)`, 'gi'))) {
+          const use = findAll(f, new RegExp(`\\b${m[1]}\\s*[!=]==?\\s*(?:['"\`]|true\\b)`), text)[0];
+          if (use) out.push({ file: use.file, line: use.line, detail: 'Admin access is decided by a flag kept in browser storage.' });
         }
         // const user = JSON.parse(localStorage.getItem('user')), and later user.role.
         for (const m of text.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*JSON\.parse\(\s*(?:localStorage|sessionStorage)\.getItem\(/g)) {
@@ -623,7 +651,9 @@ const RULES = [
               // The value, or what it is assigned from, calls an imported function that escapes.
               const source = `${value} ${new RegExp(`\\b${name}\\s*=\\s*([^;\\n]*)`).exec(text)?.[1] ?? ''}`;
               const calls = [...source.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)].map((c) => c[1]);
-              if (calls.some((fn) => escapingImport(f, text, fn))) continue;
+              // Or a function defined in this file, when the file escapes < itself (an SVG or report builder).
+              const localEscaping = (fn) => escapes && new RegExp(`(?:function\\s+${fn}\\b|\\b(?:const|let|var)\\s+${fn}\\s*=)`).test(text);
+              if (calls.some((fn) => escapingImport(f, text, fn) || localEscaping(fn))) continue;
             }
             out.push({ file: hit.file, line: hit.line, detail: 'HTML from a variable is put on the page with no sanitiser.' });
           }
@@ -684,6 +714,7 @@ const RULES = [
         const last = w[w.length - 1];
         const pair = w.slice(-2).join(' ');
         if (/^(?:has|is|should|can|show|needs|min|max)$/.test(w[0]) && w.length > 1) return false;
+        if (/^(?:push|fcm|apns|device|expo|registration) token$/.test(w.slice(-2).join(' '))) return false;
         return /^(?:password|passwd|token|secret|credentials?|apikey)$/.test(last) || /^(?:api key|private key|secret key|access key)$/.test(pair);
       };
       const sensitive = { test: (code) => [...code.matchAll(/[A-Za-z_$][\w$]*/g)].some((m) => isSecretName(m[0])) };
@@ -700,7 +731,10 @@ const RULES = [
           const code = arg.replace(/'[^']*'|"[^"]*"/g, '').replace(/`([^`]*)`/g, (m, body) => [...body.matchAll(/\$\{([^}]*)\}/g)].map((x) => x[1]).join(' '));
           const leaksEnv = /\bprocess\.env\s*[,)]|\bprocess\.env\s*$/.test(code.trim());
           const leaksBody = /\b(?:req|request)\.body\b/.test(code) && /password/i.test(text);
-          if (leaksEnv || leaksBody || (sensitive.test(code) && !harmless.test(code))) {
+          // A push or device token addresses a phone for notifications; it is not a credential.
+          const names = [...code.matchAll(/[A-Za-z_$][\w$]*/g)].map((m) => m[0]).filter(isSecretName);
+          const pushOnly = names.length > 0 && names.every((n) => /^token$/i.test(n)) && /\b(?:push|fcm|apns|device|registration)\b/i.test(arg);
+          if (leaksEnv || leaksBody || (sensitive.test(code) && !harmless.test(code) && !pushOnly)) {
             out.push({ file: hit.file, line: hit.line, detail: 'A sensitive value appears in a log statement.' });
           }
         }
@@ -765,9 +799,16 @@ const RULES = [
       // Every test skipped or left as a todo is the same as no test. Only JavaScript tests are read for this.
       if (tests.some((p) => !/\.(c|m)?(j|t)sx?$/.test(p))) return [];
       const loaded = files.filter((f) => tests.includes(f.path));
-      const active = (t) => /\b(?:it|test)\s*\(/.test(t.replace(/\b(?:it|test|describe)\.(?:skip|todo)\s*\(/g, ''));
+      // expect(true).toBe(true) is the placeholder some app builders add; it tests nothing.
+      const trivial = /expect\(\s*(?:true|false|1|0)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual|toBeTruthy|toBeFalsy)\(\s*(?:true|false|1|0)?\s*\)/;
+      // Only a file whose sole assertions are trivial counts as a placeholder; a test with no assertion at all is left alone.
+      const placeholder = (t) => trivial.test(t) && !/\bexpect\s*\(|\bassert\b|\.should\b|\brender\(|\bmount\(|\bpage\.|\brequest\(|\bfetch\(/.test(t.replace(new RegExp(trivial.source, 'g'), ''));
+      const active = (t) => {
+        const live = t.replace(/\b(?:it|test|describe)\.(?:skip|todo)\s*\(/g, '');
+        return /\b(?:it|test)\s*\(/.test(live) && !placeholder(live);
+      };
       if (loaded.length === tests.length && loaded.every((f) => !active(f.text))) {
-        return [{ file: loaded[0].path, line: 1, detail: 'Every test is skipped or marked todo.' }];
+        return [{ file: loaded[0].path, line: 1, detail: 'Every test is skipped, marked todo, or only checks that true is true.' }];
       }
       return [];
     },

@@ -2,6 +2,19 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.2 — 2026-11-29
+
+Fixes from hand-labelling every finding in the 19 dev repositories of the real-repository benchmark. Details and the labelled precision in `bench/FINDINGS.md`.
+
+### Changed
+- Database policies: a write policy granted only to `"service_role"` or `"supabase_admin"`, quoted the way `supabase db dump` writes it, is no longer reported. Before, only the unquoted name was recognised.
+- Admin access in the browser: an admin flag the browser sets to a constant, such as `localStorage.setItem('adminToken', 'admin-authenticated')`, or compares with one, is now reported. An admin token from the server kept in localStorage is not.
+- AI routes with no rate limit: a limiter counts only where it can limit the route: the route file, the files it imports, the files that import it, middleware, server entry files, and files that register a global guard. Before, the words "rate limit" in an unrelated error message, or a `429` from an upstream service, anywhere in the project switched the check off. A Supabase `_shared` folder is no longer treated as a route.
+- Tests: a test file whose only assertion is `expect(true).toBe(true)`, the placeholder some app builders add, no longer counts as a test.
+- Unsanitised HTML: HTML from a function defined in the same file counts as escaped when that file escapes `<` itself.
+- Secrets in logs: a push notification or device token is not reported as a secret.
+- `node bench/real.js --score` also prints precision per finding and for all checks together, and a label can say how many of a check's findings in a repository are right.
+
 ## 0.5.1 — 2026-11-29
 
 Fixes from scanning 29 public AI-built repositories with 0.5.0, at the same commits as the 0.3.2 scan. Details in `bench/FINDINGS.md`.

@@ -1,0 +1,1 @@
+Edge function calls an AI gateway; the only 429s are upstream limits it handles elsewhere

@@ -375,7 +375,7 @@ The score and its history come with every Cloud plan, rolling out by January. Th
 ## Accuracy
 The numbers
 
-Measured on 2026-11-28 with sigship 0.5.1. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
+Measured on 2026-11-28 with sigship 0.5.2. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
 
 CheckRight when it flagsFinds what is thereCases
 
@@ -389,27 +389,27 @@ Your AI key runs in the browser100%100%44
 
 A database table has no row level security100%100%41
 
-A database policy lets anyone write100%100%40
+A database policy lets anyone write100%100%42
 
 Your Stripe webhook accepts anything100%100%40
 
 User input may be pasted into a SQL query100%100%41
 
-Your AI route has no spending brake95.2%100%40
+Your AI route has no spending brake95.5%100%42
 
-Admin access is decided in the browser100%100%41
+Admin access is decided in the browser100%100%43
 
-Raw HTML goes straight onto the page100%100%47
+Raw HTML goes straight onto the page100%100%49
 
 Any website can call your API95.5%100%41
 
-A secret may be going to your logs100%100%42
+A secret may be going to your logs100%100%44
 
 One crash takes down the whole screen100%100%42
 
 You will hear about errors from your users100%100%42
 
-Nothing checks that a change did not break login100%100%43
+Nothing checks that a change did not break login100%100%45
 
 Your deploys are not repeatable100%100%40
 
