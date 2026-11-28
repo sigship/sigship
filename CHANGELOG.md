@@ -2,6 +2,15 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.1 — 2026-11-29
+
+Fixes from scanning 29 public AI-built repositories with 0.5.0, at the same commits as the 0.3.2 scan. Details in `bench/FINDINGS.md`.
+
+### Changed
+- AI key in the browser: a page where each visitor types their own API key into a field (bring your own key) is no longer reported, as long as the file holds no key of yours: no environment variable, no literal key, no imported key constant. A key read only from localStorage is still reported, because nothing shows who put it there.
+- Unsanitised HTML: HTML from a function imported from a project file that escapes `<` itself, such as a small markdown renderer, counts as escaped. A variable named for SVG markup counts as the app's own drawing. CSS written into a `<style>` element is not HTML.
+- `node bench/real.js --pin` scans each public repository at the commit recorded in the last results, so two versions are compared on the same code.
+
 ## 0.5.0 — 2026-11-28
 
 An accuracy pass over all 17 checks, from the misses and false alarms listed in `bench/FINDINGS.md`. On the 704 planted benchmark cases, overall precision goes from 82.5% to 99.4% and recall from 78.8% to 100%. Those cases guided the changes, so expect lower figures on code nobody has looked at; the two false alarms left are explained in `bench/FINDINGS.md`. A project that got GO on 0.4.1 can get NO-GO on 0.5.0 when a check now sees a problem it used to miss.

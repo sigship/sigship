@@ -5,7 +5,9 @@
 // deleted. Only counts are kept: bench/real-results.json never holds code,
 // file paths or secret values.
 //
-// Usage: node bench/real.js [--set dev|held-out] [--limit N] [--score]
+// Usage: node bench/real.js [--set dev|held-out] [--limit N] [--pin] [--score]
+//   --pin    scans each repository at the commit recorded in bench/real-results.json, so two
+//            versions of SIGSHIP are compared on the same code. Without it, the latest commit.
 //   --score  reads bench/labels.json and prints hand-labelled precision per check
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,19 +33,24 @@ export function readRepos() {
     });
 }
 
-function clone(url, dir) {
-  execFileSync('git', ['clone', '--depth', '1', '--quiet', '--no-tags', url, dir], {
-    stdio: ['ignore', 'ignore', 'pipe'],
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-    timeout: 120_000,
-  });
+function clone(url, dir, commit) {
+  const git = (...args) =>
+    execFileSync('git', args, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout: 120_000 });
+  if (commit) {
+    // Only the one recorded commit is fetched, still shallow.
+    git('init', '--quiet', dir);
+    git('-C', dir, 'fetch', '--depth', '1', '--quiet', '--no-tags', url, commit);
+    git('-C', dir, 'checkout', '--quiet', 'FETCH_HEAD');
+  } else {
+    git('clone', '--depth', '1', '--quiet', '--no-tags', url, dir);
+  }
   return execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 }
 
-function scanRepo(repo) {
+function scanRepo(repo, pinned) {
   const dir = mkdtempSync(join(tmpdir(), 'sigship-real-'));
   try {
-    const commit = clone(repo.url, dir);
+    const commit = clone(repo.url, dir, pinned);
     const result = scan(dir);
     const checks = {};
     for (const f of result.findings) checks[f.id] = (checks[f.id] ?? 0) + 1;
@@ -118,15 +125,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const limit = args.includes('--limit') ? Number(args[args.indexOf('--limit') + 1]) : Infinity;
     const repos = readRepos().filter((r) => !set || r.set === set).slice(0, limit);
     const { version } = JSON.parse(readFileSync(join(here, '../package.json'), 'utf8'));
+    const previous = args.includes('--pin') && existsSync(RESULTS) ? JSON.parse(readFileSync(RESULTS, 'utf8')) : null;
+    const commitOf = new Map((previous?.repos ?? []).map((r) => [r.url, r.commit]));
     const results = [];
     for (const repo of repos) {
       process.stdout.write(`${repo.url} ... `);
-      const r = scanRepo(repo);
+      const r = scanRepo(repo, commitOf.get(repo.url));
       results.push(r);
       console.log(r.error ? `failed: ${r.error}` : `${r.filesRead} files, sev1 ${r.counts.sev1}, sev2 ${r.counts.sev2}, sev3 ${r.counts.sev3}`);
     }
     const summary = summarise(results);
-    const out = { date: new Date().toISOString().slice(0, 10), version, summary, repos: results };
+    const out = { date: new Date().toISOString().slice(0, 10), version, ...(previous ? { pinnedTo: { date: previous.date, version: previous.version } } : {}), summary, repos: results };
     writeFileSync(RESULTS, JSON.stringify(out, null, 2) + '\n');
     writeFileSync(LABELS, JSON.stringify(labelsTemplate(results), null, 2) + '\n');
     console.log(`\n${'check'.padEnd(26)} repos  findings`);

@@ -52,34 +52,6 @@
       },
       "missed": []
     },
-    "https://github.com/josephkamau32/LinguaLearn": {
-      "tool": "lovable",
-      "set": "dev",
-      "commit": "f1cc2e2ea82ec7e7504da0d931503112e80ec25e",
-      "findings": {
-        "ai-route-no-rate-limit": {
-          "count": 1,
-          "label": null,
-          "note": ""
-        },
-        "no-error-tracking": {
-          "count": 1,
-          "label": null,
-          "note": ""
-        },
-        "no-tests": {
-          "count": 1,
-          "label": null,
-          "note": ""
-        },
-        "cors-wildcard": {
-          "count": 5,
-          "label": null,
-          "note": ""
-        }
-      },
-      "missed": []
-    },
     "https://github.com/karthik558/GuestIT-Portal": {
       "tool": "lovable",
       "set": "dev",
@@ -132,7 +104,7 @@
       "commit": "328a8b5a35d7458da28fc99a62ebec718cef71fb",
       "findings": {
         "secret-in-logs": {
-          "count": 5,
+          "count": 2,
           "label": null,
           "note": ""
         }
@@ -168,6 +140,11 @@
       "commit": "49c972a20e96b7bc247cd835cae33fc99daa3e2d",
       "findings": {
         "no-error-tracking": {
+          "count": 1,
+          "label": null,
+          "note": ""
+        },
+        "no-tests": {
           "count": 1,
           "label": null,
           "note": ""
@@ -208,11 +185,6 @@
       "set": "held-out",
       "commit": "8039683a7efff52b6f0b8bc96fe8d8567d175bea",
       "findings": {
-        "secret-in-logs": {
-          "count": 4,
-          "label": null,
-          "note": ""
-        },
         "no-error-boundary": {
           "count": 1,
           "label": null,
@@ -334,7 +306,7 @@
           "note": ""
         },
         "rls-missing": {
-          "count": 3,
+          "count": 2,
           "label": null,
           "note": ""
         },
@@ -352,11 +324,6 @@
           "count": 30,
           "label": null,
           "note": ""
-        },
-        "secret-in-logs": {
-          "count": 11,
-          "label": null,
-          "note": ""
         }
       },
       "missed": []
@@ -366,6 +333,11 @@
       "set": "held-out",
       "commit": "986023d0aa9c980f4af796bdfbfd9aa6a44bebac",
       "findings": {
+        "public-env-secret": {
+          "count": 2,
+          "label": null,
+          "note": ""
+        },
         "ai-route-no-rate-limit": {
           "count": 1,
           "label": null,
@@ -423,7 +395,7 @@
       "commit": "26282cf348b7c7782a6f701b74a804ba4fe55eee",
       "findings": {
         "unsanitized-html": {
-          "count": 2,
+          "count": 1,
           "label": null,
           "note": ""
         },
@@ -450,6 +422,11 @@
       "set": "dev",
       "commit": "6fc4a6eb27a007087882ff313d3ad40d84e3c608",
       "findings": {
+        "ai-route-no-rate-limit": {
+          "count": 2,
+          "label": true,
+          "note": "Both AI routes are public and nothing limits them."
+        },
         "no-error-boundary": {
           "count": 1,
           "label": null,
@@ -473,6 +450,11 @@
       "set": "dev",
       "commit": "4a0aca2ab167bc49eb41a11674b67cf1dffc305f",
       "findings": {
+        "unsanitized-html": {
+          "count": 1,
+          "label": false,
+          "note": "The HTML is the app’s own bundled game text, not user input."
+        },
         "no-error-boundary": {
           "count": 1,
           "label": null,
@@ -519,6 +501,11 @@
       "set": "held-out",
       "commit": "9c774064a4d414e93071ca037dfb2dd2eda8201e",
       "findings": {
+        "secret-in-code": {
+          "count": 2,
+          "label": null,
+          "note": ""
+        },
         "ai-route-no-rate-limit": {
           "count": 2,
           "label": null,
@@ -565,11 +552,6 @@
       "set": "dev",
       "commit": "7f579727680fc8317beff115245738e5e4ab9a33",
       "findings": {
-        "stripe-webhook-unverified": {
-          "count": 2,
-          "label": null,
-          "note": ""
-        },
         "no-error-boundary": {
           "count": 1,
           "label": null,
@@ -643,6 +625,11 @@
           "count": 6,
           "label": null,
           "note": ""
+        },
+        "secret-in-logs": {
+          "count": 1,
+          "label": null,
+          "note": ""
         }
       },
       "missed": []
@@ -656,6 +643,11 @@
           "count": 1,
           "label": null,
           "note": ""
+        },
+        "no-tests": {
+          "count": 1,
+          "label": true,
+          "note": "No test files and no test script."
         },
         "cors-wildcard": {
           "count": 1,
@@ -672,6 +664,11 @@
       "findings": {
         "env-file-committed": {
           "count": 3,
+          "label": null,
+          "note": ""
+        },
+        "unsanitized-html": {
+          "count": 2,
           "label": null,
           "note": ""
         }
@@ -692,6 +689,11 @@
           "count": 1,
           "label": null,
           "note": ""
+        },
+        "no-tests": {
+          "count": 1,
+          "label": true,
+          "note": "The test script only runs the linter."
         },
         "secret-in-logs": {
           "count": 1,

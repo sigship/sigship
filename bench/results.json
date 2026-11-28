@@ -1,6 +1,6 @@
 {
   "date": "2026-11-28",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "checks": [
     {
       "id": "secret-in-code",
@@ -37,12 +37,12 @@
     },
     {
       "id": "ai-key-in-browser",
-      "hits": 20,
-      "misses": 20,
-      "tp": 20,
+      "hits": 22,
+      "misses": 22,
+      "tp": 22,
       "fp": 0,
       "fn": 0,
-      "tn": 20,
+      "tn": 22,
       "precision": 1,
       "recall": 1
     },
@@ -114,12 +114,12 @@
     },
     {
       "id": "unsanitized-html",
-      "hits": 21,
-      "misses": 21,
-      "tp": 21,
+      "hits": 23,
+      "misses": 24,
+      "tp": 23,
       "fp": 0,
       "fn": 0,
-      "tn": 21,
+      "tn": 24,
       "precision": 1,
       "recall": 1
     },
@@ -191,11 +191,11 @@
     }
   ],
   "overall": {
-    "cases": 704,
-    "tp": 353,
+    "cases": 713,
+    "tp": 357,
     "fp": 2,
     "fn": 0,
-    "tn": 349,
+    "tn": 354,
     "precision": 0.994,
     "recall": 1
   }

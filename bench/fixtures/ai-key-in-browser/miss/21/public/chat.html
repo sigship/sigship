@@ -1,0 +1,17 @@
+<!doctype html>
+<html><body>
+<label>Your Anthropic API key <input id="api-key" type="password"></label>
+<textarea id="prompt"></textarea><button id="send">Send</button>
+<script>
+document.getElementById('send').onclick = async () => {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) return alert('Paste your own API key first');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 512, messages: [{ role: 'user', content: document.getElementById('prompt').value }] }),
+  });
+  console.log(await res.json());
+};
+</script>
+</body></html>

@@ -192,19 +192,23 @@ function resolve(dir, spec) {
 
 const EXTENSIONS = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js'];
 
-export function importedFiles(file, byPath) {
+// The project file a relative, @/ or ~/ import points at, or null for a package or a file not in the project.
+export function resolveImport(file, spec, byPath) {
+  if (!/^(?:\.{1,2}|@|~)\//.test(spec)) return null;
   const dir = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '';
+  const bases = /^[@~]\//.test(spec) ? [spec.slice(2), `src/${spec.slice(2)}`] : [resolve(dir, spec)];
+  for (const base of bases) {
+    const hit = EXTENSIONS.map((ext) => byPath.get(base + ext)).find(Boolean);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export function importedFiles(file, byPath) {
   const found = [];
   for (const m of codeOf(file).matchAll(/(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*)['"]((?:\.{1,2}|@|~)\/[^'"]+)['"]/g)) {
-    const spec = m[1];
-    const bases = /^[@~]\//.test(spec) ? [spec.slice(2), `src/${spec.slice(2)}`] : [resolve(dir, spec)];
-    for (const base of bases) {
-      const hit = EXTENSIONS.map((ext) => byPath.get(base + ext)).find(Boolean);
-      if (hit) {
-        found.push(hit);
-        break;
-      }
-    }
+    const hit = resolveImport(file, m[1], byPath);
+    if (hit) found.push(hit);
   }
   return found;
 }
@@ -338,6 +342,17 @@ export const RULES = [
       for (const f of files) {
         if (!(CODE.test(f.path) || /\.html?$/i.test(f.path)) || NOT_SHIPPED.test(f.path)) continue;
         const text = codeOf(f);
+        // A bring-your-own-key page: the visitor types their own key into a field, and the file holds no key of yours
+        // (no environment variable, no literal key, no imported key constant). It spends the visitor's credit, not yours.
+        // A key read from localStorage alone does not count: nothing shows who put it there.
+        const visitorKey =
+          /(?:getElementById|querySelector)\(\s*['"`][^'"`]*key[^'"`]*['"`]\s*\)|\bprompt\([^)]*key|\[\s*\w*[Kk]ey\s*,\s*set\w*\s*\]\s*=\s*useState\(|\b\w*[Kk]ey\s*=\s*ref\(/i.test(text);
+        const ownKey =
+          /\b(?:process\.env|import\.meta\.env|Deno\.env)\b/.test(text) ||
+          PUBLIC_PREFIX.test(text) ||
+          /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}/.test(f.text) ||
+          /import\s*\{[^}]*\b\w*(?:KEY|[Kk]ey)\b[^}]*\}\s*from/.test(text);
+        if (visitorKey && !ownKey) continue;
         // Any value but false turns it on: true, a window check, or a constant that is not set to false.
         for (const hit of findAll(f, /dangerouslyAllowBrowser\s*:\s*(?!false\b)([A-Za-z_$][\w$]*|[^\s,}])/, text)) {
           const name = hit.match[1];
@@ -548,7 +563,16 @@ export const RULES = [
       const literal = /^\s*(?:[A-Z][A-Z0-9_]*\b(?![a-z])|`[^`$]*`|'[^']*'|"[^"]*"|JSON\.stringify\()/;
       // highlighted is the usual name for syntax-highlighter output; Algolia's _highlightResult is user text.
       const cleaned = /DOMPurify|sanitize|purify|xss\(|clean\(|escape\(|codeToHtml|renderToString\(|^\s*highlighted\w*\s*$/i;
-      const safeValue = { test: (v) => literal.test(v) || cleaned.test(v) };
+      // An SVG drawing (an icon, a map) is the app's own markup.
+      const svgName = /^\s*[A-Za-z_$][\w$]*(?:svg|Svg|SVG)[\w$]*\s*$|^\s*(?:svg|SVG)[\w$]*\s*$/;
+      const safeValue = { test: (v) => literal.test(v) || cleaned.test(v) || svgName.test(v) };
+      const byPath = indexByPath(files);
+      // A function imported from a project file that escapes < itself, such as a small markdown renderer.
+      const escapingImport = (f, text, fn) => {
+        const m = new RegExp(`import\\s+(?:\\{[^}]*\\b${fn}\\b[^}]*\\}|${fn})[^;\\n]*from\\s*['"]([^'"]+)['"]`).exec(text);
+        const src = m && resolveImport(f, m[1], byPath);
+        return Boolean(src && /&lt;/.test(src.text));
+      };
       const safeSource = /sanitize|purify|clean|html|\.svg|\.css|\?raw|(^|\/)styles?(\/|$)/i;
       const sinks = [
         /dangerouslySetInnerHTML=\{\{\s*__html:\s*([^}]*)\}\}/,
@@ -571,6 +595,8 @@ export const RULES = [
           for (const hit of findAll(f, regex, text)) {
             const value = hit.match[1] ?? '';
             if (safeValue.test(value)) continue;
+            // Text inside <style> is CSS, not markup: the chart theme block shadcn/ui adds to many apps.
+            if (regex === sinks[0] && /<style\b[^<>]*$/.test(text.slice(Math.max(0, hit.match.index - 300), hit.match.index))) continue;
             const name = value.trim().match(/^[A-Za-z_$][\w$]*/)?.[0];
             if (name) {
               const imported = new RegExp(`import\\s+(?:\\{[^}]*\\b${name}\\b[^}]*\\}|${name})[^;\\n]*from\\s*['"]([^'"]+)['"]`).exec(text);
@@ -578,6 +604,10 @@ export const RULES = [
               // Case matters for the name: Post = … is the component, not the post value.
               const assigned = new RegExp(`\\b${name}\\s*=\\s*(?:await\\s+)?[^;\\n]*(?:[Ss]anitize|[Pp]urify|xss\\(|clean\\(|escape\\(|codeToHtml|renderToString\\()`);
               if (assigned.test(text)) continue;
+              // The value, or what it is assigned from, calls an imported function that escapes.
+              const source = `${value} ${new RegExp(`\\b${name}\\s*=\\s*([^;\\n]*)`).exec(text)?.[1] ?? ''}`;
+              const calls = [...source.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)].map((c) => c[1]);
+              if (calls.some((fn) => escapingImport(f, text, fn))) continue;
             }
             out.push({ file: hit.file, line: hit.line, detail: 'HTML from a variable is put on the page with no sanitiser.' });
           }

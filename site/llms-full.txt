@@ -375,7 +375,7 @@ The score and its history come with every Cloud plan, rolling out by January. Th
 ## Accuracy
 The numbers
 
-Measured on 2026-11-28 with sigship 0.5.0. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
+Measured on 2026-11-28 with sigship 0.5.1. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
 
 CheckRight when it flagsFinds what is thereCases
 
@@ -385,7 +385,7 @@ Your .env file is committed100%100%41
 
 A server secret has a browser-visible name100%100%42
 
-Your AI key runs in the browser100%100%40
+Your AI key runs in the browser100%100%44
 
 A database table has no row level security100%100%41
 
@@ -399,7 +399,7 @@ Your AI route has no spending brake95.2%100%40
 
 Admin access is decided in the browser100%100%41
 
-Raw HTML goes straight onto the page100%100%42
+Raw HTML goes straight onto the page100%100%47
 
 Any website can call your API95.5%100%41
 

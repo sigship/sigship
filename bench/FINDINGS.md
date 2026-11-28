@@ -2,7 +2,7 @@
 
 ## 0.5.0 results
 
-0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2.
+0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below and scores the same on all 713.
 
 **Read these numbers with care.** The changes were made to fix what these cases found, so the cases now measure whether the fixes work, not how accurate the checks are on code nobody has looked at. The figure that has not been fitted is the held-out set of real repositories in `HELD-OUT.md`, and it has not been re-run for 0.5.0 yet. Quote 0.5.0's planted-case numbers only with this caveat.
 
@@ -25,6 +25,25 @@
 | no-error-tracking | 75.0% | 100.0% | 100% | 100% |
 | no-tests | 100.0% | 59.1% | 100% | 100% |
 | no-lockfile | 90.5% | 95.0% | 100% | 100% |
+
+### Real repositories, same code (0.5.1)
+
+`node bench/real.js --pin` scans each repository at the commit recorded on 10 Nov, so 0.3.2 and 0.5.1 are compared on the same code. One of the 30 repositories has since been deleted from GitHub, so 29 were scanned.
+
+| set | repos | NO-GO on 0.3.2 | NO-GO on 0.5.1 | with a SEV-1 on 0.3.2 | with a SEV-1 on 0.5.1 |
+|---|---|---|---|---|---|
+| dev | 19 | 5 | 6 | 3 | 2 |
+| held-out | 10 | 6 | 6 | 4 | 6 |
+| all | 29 | 11 | 12 | 7 | 8 |
+
+**Dev set.** We read every finding that changed between 0.4.1 and 0.5.1, 12 in all, and 11 of the changes are right:
+
+- 6 findings are gone, and all 6 were false alarms: three log lines that only mention the word "password", two Stripe test scripts, and chart CSS written into a `<style>` element.
+- 5 findings are new. 4 are right: two public AI routes built on the Vercel AI SDK with no limit anywhere, and two projects whose tests were nothing or only a lint step. 1 is wrong: HTML built from the app's own bundled text, which no rule can tell from user input.
+
+0.5.0 also raised three false alarms in the dev set that 0.5.1 fixes, each now a planted case: a bring-your-own-key page where visitors type their own key (`ai-key-in-browser` miss/21 and 22), HTML from a markdown renderer that escapes in another file (`unsanitized-html` miss/22), and the app's own SVG map (miss/23), plus chart CSS in `<style>` (miss/24). New hit cases guard each change: `ai-key-in-browser` hit/21 and 22, `unsanitized-html` hit/22 and 23.
+
+**Held-out set.** Counts only; none of these repositories was read. Two more have a SEV-1, one from `secret-in-code` and one from `public-env-secret`, both checks that gained patterns in 0.5.0. One more has `unsanitized-html`, one more has `no-tests`, and one fewer has `secret-in-logs`. Whether these are right will only be known when the held-out set is labelled, the last step before publishing hand-labelled precision.
 
 Where 0.5.0 differs from the proposals:
 
