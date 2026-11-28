@@ -1,8 +1,8 @@
 # The site design
 
 sigship.dev is a static site built by `scripts/build-site.js` into `site/`. One stylesheet (`site/app.css`), one script
-(`site/app.js`), no framework, and every file is served from sigship.dev except the LiftOff launch badge picture in the
-footer. Dark is the default; every page also works in the light theme.
+(`site/app.js`), no framework, and every file is served from sigship.dev except the LiftOff and ProgrammerNeeds launch badge
+pictures in the footer (their badge checks only accept their own picture URLs). Dark is the default; every page also works in the light theme.
 
 ## Two switches, on every page
 
