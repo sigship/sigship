@@ -114,3 +114,23 @@ describe('LiftOff badge', { skip: !built && 'run npm run docs first' }, () => {
     }
   });
 });
+
+// MakerHunt and ProgrammerNeeds keep the free listing only while their badge links back from sigship.dev.
+describe('MakerHunt and ProgrammerNeeds badges', { skip: !built && 'run npm run docs first' }, () => {
+  it('are on every page with a followed link to the listing and a saved picture', () => {
+    const badges = [
+      ['MakerHunt', /<a class="launch-badge" href="https:\/\/www\.makerhunt\.space\/projects\/sigship\?ref=featured-badge"[^>]*>(.*?)<\/a>/s, ['/media/makerhunt-dark.svg', '/media/makerhunt-light.svg']],
+      ['ProgrammerNeeds', /<a class="launch-badge" href="https:\/\/programmerneeds\.com\/tools\/sigship\?[^"]*"[^>]*>(.*?)<\/a>/s, ['/media/programmerneeds.svg']],
+    ];
+    for (const f of pages) {
+      const html = readFileSync(f, 'utf8');
+      for (const [name, re, srcs] of badges) {
+        const a = html.match(re);
+        assert.ok(a, `${f} has no ${name} badge`);
+        assert.doesNotMatch(a[0].match(/^<a[^>]*>/)[0], /\brel="[^"]*\b(nofollow|sponsored|ugc)\b/, `${f}: the ${name} link must be followed`);
+        for (const s of srcs) assert.ok(a[1].includes(`src="${s}"`), `${f} lacks ${s}`);
+      }
+    }
+    for (const s of ['makerhunt-dark.svg', 'makerhunt-light.svg', 'programmerneeds.svg']) assert.ok(existsSync(join(site, 'media', s)), `site/media/${s} is missing`);
+  });
+});

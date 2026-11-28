@@ -73,7 +73,12 @@ const uneedBadge = () => `<a class="launch-badge" href="${esc(UNEED_URL)}" targe
 const vibeKingLink = () => '<a class="launch-link" href="https://vibeking.fun" target="_blank" rel="noopener">Featured on VibeKing</a>';
 const startupFameBadge = () => `<a class="launch-badge" href="https://startupfa.me/sigship341" target="_blank" rel="noopener" title="SIGSHIP on Startup Fame">${['dark', 'light'].map((t) => `<img class="on-${t}" src="/media/startup-fame-${t}.svg" width="171" height="54" alt="Featured on Startup Fame" loading="lazy" decoding="async">`).join('')}</a>`;
 // The launch sites row sits under the footer columns on every page.
-const launchRow = () => `<div class="foot-launch">${startupFameBadge()}${phBadge('launch-badge')}${ppBadge('launch-badge')}${liftoffBadge()}${uneedBadge()}${vibeKingLink()}</div>`;
+// MakerHunt and ProgrammerNeeds list SIGSHIP free while their badge links back from sigship.dev; both pictures are saved copies.
+const MAKERHUNT_URL = 'https://www.makerhunt.space/projects/sigship?ref=featured-badge';
+const makerHuntBadge = () => `<a class="launch-badge" href="${esc(MAKERHUNT_URL)}" target="_blank" rel="noopener" title="SIGSHIP on MakerHunt">${['dark', 'light'].map((t) => `<img class="on-${t}" src="/media/makerhunt-${t}.svg" width="126" height="40" alt="Featured on MakerHunt" loading="lazy" decoding="async">`).join('')}</a>`;
+const PROGRAMMERNEEDS_URL = 'https://programmerneeds.com/tools/sigship?utm_source=maker-site&utm_medium=badge&utm_campaign=sigship';
+const programmerNeedsBadge = () => `<a class="launch-badge" href="${esc(PROGRAMMERNEEDS_URL)}" target="_blank" rel="noopener" title="SIGSHIP on ProgrammerNeeds"><img src="/media/programmerneeds.svg" width="220" height="54" alt="Find SIGSHIP on ProgrammerNeeds" loading="lazy" decoding="async"></a>`;
+const launchRow = () => `<div class="foot-launch">${startupFameBadge()}${phBadge('launch-badge')}${ppBadge('launch-badge')}${liftoffBadge()}${uneedBadge()}${makerHuntBadge()}${programmerNeedsBadge()}${vibeKingLink()}</div>`;
 const phStrip = () => `<section class="ph-strip" data-ph-launch data-start="${PH_LAUNCH.start}" data-end="${PH_LAUNCH.end}" aria-label="SIGSHIP on Product Hunt"><div class="ph-in">
 <svg class="ph-mark" width="34" height="34" viewBox="0 0 31 31" aria-hidden="true"><circle cx="15.5" cy="15.5" r="15.5" fill="#FF6154"/><path fill="#fff" d="M17.43 15.96h-4.34v-4.65h4.34a2.3 2.3 0 0 1 0 4.65m0-7.75h-7.4v15.5h3.06v-4.65h4.34a5.4 5.4 0 0 0 0-10.85"/></svg>
 <p class="ph-msg"><b data-ph-title>Find SIGSHIP on Product Hunt</b><span data-ph-sub>Upvotes and questions help other makers find a free launch check.</span></p>
