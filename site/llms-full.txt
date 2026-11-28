@@ -375,47 +375,49 @@ The score and its history come with every Cloud plan, rolling out by January. Th
 ## Accuracy
 The numbers
 
-Measured on 2026-11-10 with sigship 0.3.2. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
+Measured on 2026-11-28 with sigship 0.5.0. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
 
 CheckRight when it flagsFinds what is thereCases
 
-A live secret is sitting in your code90.9%83.3%
+A live secret is sitting in your code100%100%46
 
-Your .env file is committed70.8%85%
+Your .env file is committed100%100%41
 
-A server secret has a browser-visible name81.8%85.7%
+A server secret has a browser-visible name100%100%42
 
-Your AI key runs in the browser84.2%80%
+Your AI key runs in the browser100%100%40
 
-A database table has no row level security94.7%90%
+A database table has no row level security100%100%41
 
-A database policy lets anyone write94.4%85%
+A database policy lets anyone write100%100%40
 
-Your Stripe webhook accepts anything65.2%75%
+Your Stripe webhook accepts anything100%100%40
 
-User input may be pasted into a SQL query88.2%75%
+User input may be pasted into a SQL query100%100%41
 
-Your AI route has no spending brake81.3%65%
+Your AI route has no spending brake95.2%100%40
 
-Admin access is decided in the browser94.1%76.2%
+Admin access is decided in the browser100%100%41
 
-Raw HTML goes straight onto the page71.4%71.4%
+Raw HTML goes straight onto the page100%100%42
 
-Any website can call your API82.4%66.7%
+Any website can call your API95.5%100%41
 
-A secret may be going to your logs72.2%61.9%
+A secret may be going to your logs100%100%42
 
-One crash takes down the whole screen81.8%85.7%
+One crash takes down the whole screen100%100%42
 
-You will hear about errors from your users75%100%
+You will hear about errors from your users100%100%42
 
-Nothing checks that a change did not break login100%59.1%
+Nothing checks that a change did not break login100%100%43
 
-Your deploys are not repeatable90.5%95%
+Your deploys are not repeatable100%100%40
 
 How to read it
 
 100% on both lines means the check never cried wolf and never missed a planted problem in the benchmark. Real apps are messier, so treat these as the best case.
+
+Version 0.5.0 fixed the misses and false alarms these cases found, so the same cases now score high. That shows the fixes work on these examples. It does not prove the same accuracy on your code. The two false alarms left, and why, are in bench/FINDINGS.md.
 
 ## Expert review protocol
 What a review covers

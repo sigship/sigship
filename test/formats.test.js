@@ -29,6 +29,7 @@ function project(files) {
 const APP = {
   'package.json': JSON.stringify({ name: 'x', scripts: { test: 'vitest' } }),
   'package-lock.json': '{}',
+  'src/app.test.ts': "import { test } from 'vitest';\ntest('loads', () => {});\n",
   'src/Admin.tsx': "const isAdmin = localStorage.getItem('isAdmin');\n",
   'src/api/x.ts': 'const h = { "Access-Control-Allow-Origin": "*" };\n',
 };

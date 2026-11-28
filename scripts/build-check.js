@@ -43,7 +43,7 @@ export const skipped = (path) => path.split('/').some((part) => SKIP_DIRS.has(pa
 export const wantsText = (path, size) => TEXT.test(path) && !(size > MAX_BYTES);
 
 // Outside a git repo, a .env file counts as committed unless .gitignore covers it. Same test as the CLI.
-export const ignoresEnv = (gitignore) => String(gitignore || '').split('\\n').some((l) => /^\\s*\\/?\\.env(\\*|\\.\\*)?\\s*$/.test(l));
+export const ignoresEnv = (gitignore) => String(gitignore || '').split('\\n').some((l) => /^\\s*\\/?\\.env\\*?\\s*$|^\\s*\\*\\.env\\s*$/.test(l));
 
 // Builds the context every check reads from.
 // entries: [{ path, size, text() }] where text() returns the file's text (a string or a promise of one).

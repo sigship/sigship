@@ -14,7 +14,7 @@ process.env.SIGSHIP_NO_REPORT = '1';
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '../bin/sigship.js');
 const cli = (args, cwd) => spawnSync('node', [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
 const FAKE_STRIPE = ['sk', 'live', '51Hx0aB2cD3eF4gH5iJ6kL7mN8'].join('_');
-const FAKE_AWS = ['AKIA', 'IOSFODNN7EXAMPLE'].join('');
+const FAKE_AWS = ['AKIA', 'Q7XK2M9P4L8N3R6T'].join(''); // not AWS's documented example key, which the checks ignore
 
 function repo(files = {}) {
   const root = mkdtempSync(join(tmpdir(), 'sigship-git-'));

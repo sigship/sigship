@@ -7,17 +7,211 @@ export const SERVER_PATH = /(^|\/)(api|server|functions|edge|backend|routes)(\/|
 export const NOT_SHIPPED = /(\.example|\.sample|\.template|\.dist)$|(^|\/)(examples?|samples?|fixtures?|mocks?|tests?|e2e|spec|__tests__|__mocks__|docs?|demo)(\/|$)|\.(test|spec|stories)\.[a-z]+$/i;
 
 const WEB_FRAMEWORK = /^(react|next|vue|nuxt|svelte|@sveltejs\/kit|express|fastify|hono|@nestjs\/core|astro)$/;
+const PUBLIC_PREFIX = /\b(?:VITE|NEXT_PUBLIC|REACT_APP|EXPO_PUBLIC)_\w+/;
+// An Express, Hono or Fastify entry file outside a server folder still serves requests.
+const SERVER_ENTRY = /(^|\/)(server|index|app|main)\.(c|m)?(j|t)s$/;
+const STARTS_SERVER = /\bexpress\(\)|new Hono\(|\bfastify\(|createServer\(/;
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
-export function findAll(file, regex) {
+// Finds every match of regex in a file. text defaults to the file's own text; pass codeOf(file) to
+// skip comments. Both have the same length, so line numbers are the same either way.
+export function findAll(file, regex, text = file.text) {
   const flags = regex.flags.includes('g') ? regex.flags : regex.flags + 'g';
-  return [...file.text.matchAll(new RegExp(regex.source, flags))].map((m) => ({
+  return [...text.matchAll(new RegExp(regex.source, flags))].map((m) => ({
     file: file.path,
-    line: lineOf(file.text, m.index),
+    line: lineOf(text, m.index),
     match: m,
   }));
 }
+
+// ---------- Comments ----------
+// A word in a comment is not code: a TODO that says "rate limiting" adds no rate limit, and a
+// commented-out policy is not a policy. stripComments blanks comments with spaces, keeping every
+// newline, so positions and line numbers do not move. Strings, template strings and regex
+// literals are left alone, so a URL such as https://api.openai.com is never cut.
+
+const blank = (chars, from, to) => {
+  for (let i = from; i < to; i++) if (chars[i] !== '\n') chars[i] = ' ';
+};
+
+function stripJs(text) {
+  const out = text.split('');
+  const n = text.length;
+  let prev = '';
+  let i = 0;
+  while (i < n) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (ch === '/' && next === '/') {
+      let j = i;
+      while (j < n && text[j] !== '\n') j++;
+      blank(out, i, j);
+      i = j;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      const end = text.indexOf('*/', i + 2);
+      const j = end < 0 ? n : end + 2;
+      blank(out, i, j);
+      i = j;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < n && text[j] !== ch && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
+      i = j + 1;
+      prev = ch;
+      continue;
+    }
+    if (ch === '`') {
+      let j = i + 1;
+      while (j < n && text[j] !== '`') j += text[j] === '\\' ? 2 : 1;
+      i = j + 1;
+      prev = ch;
+      continue;
+    }
+    // A slash after an operator or an opening bracket starts a regex literal, not a division.
+    if (ch === '/' && (prev === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev))) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < n && text[j] !== '\n') {
+        const d = text[j];
+        if (d === '\\') {
+          j += 2;
+          continue;
+        }
+        if (d === '[') inClass = true;
+        else if (d === ']') inClass = false;
+        else if (d === '/' && !inClass) break;
+        j++;
+      }
+      if (text[j] === '/') {
+        j++;
+        while (j < n && /[a-z]/i.test(text[j])) j++;
+        i = j;
+        prev = '/';
+        continue;
+      }
+    }
+    if (!/\s/.test(ch)) prev = ch;
+    i++;
+  }
+  return out.join('');
+}
+
+function stripPython(text) {
+  const out = text.split('');
+  const n = text.length;
+  let i = 0;
+  while (i < n) {
+    const ch = text[i];
+    if (ch === '#') {
+      let j = i;
+      while (j < n && text[j] !== '\n') j++;
+      blank(out, i, j);
+      i = j;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const triple = text.startsWith(ch.repeat(3), i);
+      const close = triple ? ch.repeat(3) : ch;
+      let j = i + close.length;
+      while (j < n && !text.startsWith(close, j) && (triple || text[j] !== '\n')) j += text[j] === '\\' ? 2 : 1;
+      i = j + close.length;
+      continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
+
+function stripSql(text) {
+  const out = text.split('');
+  const n = text.length;
+  let i = 0;
+  while (i < n) {
+    const ch = text[i];
+    if (ch === '-' && text[i + 1] === '-') {
+      let j = i;
+      while (j < n && text[j] !== '\n') j++;
+      blank(out, i, j);
+      i = j;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      const j = end < 0 ? n : end + 2;
+      blank(out, i, j);
+      i = j;
+      continue;
+    }
+    if (ch === "'") {
+      let j = i + 1;
+      while (j < n && text[j] !== "'") j++;
+      i = j + 1;
+      continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
+
+// Vue, Svelte, Astro and HTML files: blank <!-- --> comments, then treat each <script> block as JavaScript.
+function stripMarkup(text) {
+  const out = text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+  return out.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (m, open, body, close) => open + stripJs(body) + close);
+}
+
+export function stripComments(text, path = '') {
+  if (/\.py$/i.test(path)) return stripPython(text);
+  if (/\.sql$/i.test(path)) return stripSql(text);
+  if (/\.(vue|svelte|astro|html?)$/i.test(path)) return stripMarkup(text);
+  if (/\.(c|m)?(j|t)sx?$/i.test(path)) return stripJs(text);
+  return text;
+}
+
+const stripped = new WeakMap();
+// The file's text with comments blanked out, worked out once per file.
+export function codeOf(file) {
+  if (!stripped.has(file)) stripped.set(file, stripComments(file.text, file.path));
+  return stripped.get(file);
+}
+
+// ---------- Imports ----------
+// Follows relative, @/ and ~/ imports one level, so a check can see a helper the file uses.
+function resolve(dir, spec) {
+  const parts = dir ? dir.split('/') : [];
+  for (const s of spec.split('/')) {
+    if (s === '.' || s === '') continue;
+    if (s === '..') parts.pop();
+    else parts.push(s);
+  }
+  return parts.join('/');
+}
+
+const EXTENSIONS = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js'];
+
+export function importedFiles(file, byPath) {
+  const dir = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '';
+  const found = [];
+  for (const m of codeOf(file).matchAll(/(?:\bfrom\s*|\brequire\(\s*|\bimport\(\s*)['"]((?:\.{1,2}|@|~)\/[^'"]+)['"]/g)) {
+    const spec = m[1];
+    const bases = /^[@~]\//.test(spec) ? [spec.slice(2), `src/${spec.slice(2)}`] : [resolve(dir, spec)];
+    for (const base of bases) {
+      const hit = EXTENSIONS.map((ext) => byPath.get(base + ext)).find(Boolean);
+      if (hit) {
+        found.push(hit);
+        break;
+      }
+    }
+  }
+  return found;
+}
+
+const indexByPath = (files) => new Map(files.map((f) => [f.path, f]));
+
+// ---------- Secrets ----------
 
 function isServiceRoleKey(token) {
   try {
@@ -33,11 +227,26 @@ const SECRET_PATTERNS = [
   ['an Anthropic API key', /\bsk-ant-[A-Za-z0-9_-]{32,}/],
   ['an OpenAI API key', /\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}/],
   ['a live Stripe secret key', /\b[sr]k_live_[0-9A-Za-z]{20,}/],
+  ['a Stripe webhook signing secret', /\bwhsec_[A-Za-z0-9]{24,}/],
   ['an AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
   ['a GitHub token', /\bgh[pousr]_[A-Za-z0-9]{36,}/],
+  ['a Slack token', /\bxox[baprs]-(?:[0-9A-Za-z]+-){2,}[0-9A-Za-z-]+/],
+  ['a Supabase secret key', /\bsb_secret_[A-Za-z0-9_-]{20,}/],
+  // A Google key in browser code is often a Maps key restricted by referrer, so only server code counts.
+  ['a Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/, { serverOnly: true }],
 ];
+const KEY_PREFIX = /^(?:sk-ant-|sk-(?:proj-|svcacct-)?|[sr]k_live_|whsec_|AKIA|gh[pousr]_|xox[baprs]-|sb_secret_|AIza)/;
+// Placeholders and documented example keys, such as sk-xxxx… and AWS's AKIAIOSFODNN7EXAMPLE.
+const fakeKey = (value) => {
+  const body = value.replace(KEY_PREFIX, '');
+  return /^(.)\1+$/.test(body) || /^(?:your|changeme|replace)/i.test(body) || /EXAMPLE$/.test(value);
+};
 
 const tableName = (raw) => raw.replace(/"/g, '').replace(/^public\./i, '').toLowerCase();
+
+// ---------- Small helpers shared by checks ----------
+
+const firstLine = (file, regex, text) => findAll(file, regex, text)[0]?.line ?? 1;
 
 export const RULES = [
   {
@@ -50,8 +259,10 @@ export const RULES = [
       const out = [];
       for (const f of files) {
         if (NOT_SHIPPED.test(f.path) || /\.md$/i.test(f.path)) continue;
-        for (const [label, regex] of SECRET_PATTERNS) {
+        for (const [label, regex, opts = {}] of SECRET_PATTERNS) {
+          if (opts.serverOnly && !SERVER_PATH.test(f.path)) continue;
           for (const hit of findAll(f, regex)) {
+            if (fakeKey(hit.match[0])) continue;
             out.push({ file: hit.file, line: hit.line, detail: `Looks like ${label}. Value hidden.` });
           }
         }
@@ -71,12 +282,31 @@ export const RULES = [
     forecast: 'Every secret in that file is now in your git history, including every fork and clone of it.',
     fix: 'Add .env to .gitignore, run git rm --cached on the file, and rotate every value it contained. Deleting the file later does not remove it from history.',
     run({ tracked, files }) {
-      const secretLine = /^\s*(?!#)(?:export\s+)?(?!NEXT_PUBLIC_|VITE_|REACT_APP_|EXPO_PUBLIC_)\w*(?:SECRET|PASSWORD|PASSWD|TOKEN|PRIVATE|API_?KEY|SERVICE_ROLE|DATABASE_URL)\w*\s*=\s*['"]?[^\s'"#]{8,}/im;
-      const placeholder = /=\s*['"]?(?:your|change|replace|xxx|placeholder|example|<)|localhost|127\.0\.0\.1/i;
-      return files
-        .filter((f) => tracked.includes(f.path) && /(^|\/)\.env(\.[a-z]+)?$/i.test(f.path) && !NOT_SHIPPED.test(f.path))
-        .flatMap((f) => findAll(f, new RegExp(secretLine.source, 'im')).filter((h) => !placeholder.test(h.match[0])).slice(0, 1))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'This file is tracked by git and holds a secret.' }));
+      // [ \t] and not \s around "=", so an empty value never borrows the next line as its value.
+      const assignment = /^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*['"]?([^\s'"#]*)/gm;
+      const secretName = /SECRET|PASSWORD|PASSWD|TOKEN|PRIVATE|API_?KEY|SERVICE_ROLE|DATABASE_URL/i;
+      const publicName = /^(?:NEXT_PUBLIC_|VITE_|REACT_APP_|EXPO_PUBLIC_)/;
+      // Settings that only describe a secret, such as SESSION_TOKEN_TTL or API_KEY_HEADER.
+      const settingName = /_(?:TTL|HEADER|NAME|URL_PATH|PATH|MIN_LENGTH|LENGTH|EXPIRY|TIMEOUT|LIMIT)$/i;
+      const placeholder = /^(?:your|change|replace|xxx|placeholder|example|<|\$\{|\$[A-Z_]+$|file:)|localhost|127\.0\.0\.1/i;
+      // A connection string carrying user:password@, whatever the variable is called.
+      const credsUrl = /^[a-z][a-z0-9+.-]*:\/\/[^\s:@/]+:[^\s@]{4,}@/i;
+      const dummy = /test|dummy|fake|example|placeholder/i;
+      const out = [];
+      for (const f of files) {
+        if (!tracked.includes(f.path) || !/(^|\/)\.env(\.[a-z]+)?$/i.test(f.path) || NOT_SHIPPED.test(f.path)) continue;
+        const values = [];
+        for (const m of f.text.matchAll(assignment)) {
+          const [, name, value] = m;
+          if (!value || publicName.test(name) || placeholder.test(value)) continue;
+          const named = secretName.test(name) && !settingName.test(name) && value.length >= 8 && !/^\d+$/.test(value);
+          if (named || credsUrl.test(value)) values.push({ value, line: lineOf(f.text, m.index) });
+        }
+        // A .env.test or .env.ci holding only dummy values is a template for CI, not a leak.
+        if (/(^|\/)\.env\.(test|ci)$/i.test(f.path) && values.every((v) => dummy.test(v.value))) continue;
+        if (values.length) out.push({ file: f.path, line: values[0].line, detail: 'This file is tracked by git and holds a secret.' });
+      }
+      return out;
     },
   },
   {
@@ -86,10 +316,14 @@ export const RULES = [
     forecast: 'Your build tool copies it into the JavaScript every visitor downloads, where anyone can read it.',
     fix: 'Rename this variable without the public prefix, and move the call that needs it into a server route or edge function.',
     run({ files }) {
-      const regex = /\b(?:VITE|NEXT_PUBLIC|REACT_APP|EXPO_PUBLIC)_[A-Z0-9_]*(?:SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|(?:OPENAI|ANTHROPIC)[A-Z0-9_]*(?:KEY|TOKEN))[A-Z0-9_]*\b/;
+      const providers = 'OPENAI|ANTHROPIC|GEMINI|GOOGLE_AI|GROQ|MISTRAL|COHERE|RESEND|SENDGRID|TWILIO|STRIPE_SECRET|REPLICATE|PERPLEXITY|DEEPSEEK|ELEVENLABS|TOGETHER|FIREWORKS';
+      const regex = new RegExp(`\\b(?:VITE|NEXT_PUBLIC|REACT_APP|EXPO_PUBLIC)_[A-Z0-9_]*(?:SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|(?:${providers})[A-Z0-9_]*(?:KEY|TOKEN))[A-Z0-9_]*\\b`);
+      // Names that hold a setting about a secret, not the secret: lengths, limits, URLs, flags.
+      const setting = /_(?:LENGTH|LIMIT|URL|PATH|BETA|ENABLED|MODE|FLAG|MIN|MAX|COUNT|TTL)$/;
       return files
         .filter((f) => !NOT_SHIPPED.test(f.path) && (CODE.test(f.path) || /(^|\/)\.env/.test(f.path)))
-        .flatMap((f) => findAll(f, regex))
+        .flatMap((f) => findAll(f, regex, CODE.test(f.path) ? codeOf(f) : f.text))
+        .filter((h) => !setting.test(h.match[0]))
         .map((h) => ({ file: h.file, line: h.line, detail: `${h.match[0]} is exposed to the browser.` }));
     },
   },
@@ -100,10 +334,24 @@ export const RULES = [
     forecast: 'A stranger copies your key from the network tab and spends your credit on their own project.',
     fix: 'Remove dangerouslyAllowBrowser. Create a server route that holds the key, checks who is asking, and calls the AI provider for the browser.',
     run({ files }) {
-      return files
-        .filter((f) => !NOT_SHIPPED.test(f.path))
-        .flatMap((f) => findAll(f, /dangerouslyAllowBrowser\s*:\s*true/))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'The SDK is told to run in the browser with your key.' }));
+      const out = [];
+      for (const f of files) {
+        if (!(CODE.test(f.path) || /\.html?$/i.test(f.path)) || NOT_SHIPPED.test(f.path)) continue;
+        const text = codeOf(f);
+        // Any value but false turns it on: true, a window check, or a constant that is not set to false.
+        for (const hit of findAll(f, /dangerouslyAllowBrowser\s*:\s*(?!false\b)([A-Za-z_$][\w$]*|[^\s,}])/, text)) {
+          const name = hit.match[1];
+          if (/^[A-Za-z_$][\w$]*$/.test(name) && name !== 'true' && new RegExp(`\\b${name}\\s*=\\s*false\\b`).test(text)) continue;
+          out.push({ file: hit.file, line: hit.line, detail: 'The SDK is told to run in the browser with your key.' });
+        }
+        if (SERVER_PATH.test(f.path)) continue;
+        // The header name as a quoted header key, the way a request sends it.
+        const direct = findAll(f, /['"`]anthropic-dangerous-direct-browser-access['"`]/, text)[0];
+        const rawCall = findAll(f, /api\.(?:openai|anthropic)\.com/, text)[0];
+        if (direct) out.push({ file: f.path, line: direct.line, detail: 'Calls the AI API straight from the browser.' });
+        else if (rawCall && PUBLIC_PREFIX.test(text)) out.push({ file: f.path, line: rawCall.line, detail: 'Calls the AI API from browser code with a key from a public variable.' });
+      }
+      return out;
     },
   },
   {
@@ -115,17 +363,20 @@ export const RULES = [
     run({ sql: allSql, usesSupabase }) {
       if (!usesSupabase) return [];
       const out = [];
-      const sql = allSql.filter((f) => !NOT_SHIPPED.test(f.path));
-      const all = sql.map((f) => f.text).join('\n');
-      const enabled = new Set(
-        [...all.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)\s+enable\s+row\s+level\s+security/gi)].map((m) => tableName(m[1])),
-      );
+      const sql = allSql.filter((f) => !NOT_SHIPPED.test(f.path)).sort((a, b) => a.path.localeCompare(b.path));
+      // The last enable or disable for a table wins, in migration order.
+      const enabled = new Map();
       for (const f of sql) {
-        for (const hit of findAll(f, /create\s+table\s+(?:if\s+not\s+exists\s+)?([\w."]+)/i)) {
+        for (const m of codeOf(f).matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)\s+(enable|disable)\s+row\s+level\s+security/gi)) {
+          enabled.set(tableName(m[1]), m[2].toLowerCase() === 'enable');
+        }
+      }
+      for (const f of sql) {
+        for (const hit of findAll(f, /create\s+table\s+(?:if\s+not\s+exists\s+)?([\w."]+)/i, codeOf(f))) {
           const raw = hit.match[1].replace(/"/g, '').toLowerCase();
           if (raw.includes('.') && !raw.startsWith('public.')) continue;
           const name = tableName(hit.match[1]);
-          if (!enabled.has(name)) out.push({ file: hit.file, line: hit.line, detail: `Table ${name} is created without row level security.` });
+          if (!enabled.get(name)) out.push({ file: hit.file, line: hit.line, detail: `Table ${name} is created without row level security.` });
         }
       }
       return out;
@@ -137,16 +388,18 @@ export const RULES = [
     title: 'A database policy lets anyone write',
     forecast: 'Row level security is on, but this policy says yes to everyone, so a stranger can edit or delete your data.',
     fix: 'Replace true with a real condition, such as auth.uid() = user_id, on both the using and with check clauses.',
-    run({ sql, usesSupabase }) {
+    run({ sql, files, usesSupabase }) {
       if (!usesSupabase) return [];
       const out = [];
-      for (const f of sql.filter((file) => !NOT_SHIPPED.test(file.path))) {
-        for (const hit of findAll(f, /create\s+policy[\s\S]*?;/i)) {
+      // Policies live in .sql migrations, and sometimes in sql`…` strings inside a TypeScript migration.
+      const sources = [...sql, ...files.filter((f) => /\.(c|m)?(j|t)s$/.test(f.path) && /create\s+policy/i.test(f.text))];
+      for (const f of sources.filter((file) => !NOT_SHIPPED.test(file.path))) {
+        for (const hit of findAll(f, /create\s+policy[\s\S]*?;/i, codeOf(f))) {
           const stmt = hit.match[0];
           const isRead = /\bfor\s+select\b/i.test(stmt);
-          const open = /(using|with\s+check)\s*\(\s*true\s*\)/i.test(stmt);
+          const open = /(using|with\s+check)\s*\(+\s*(?:true|1\s*=\s*1)\s*\)+/i.test(stmt);
           const staffOnly = /\bto\s+service_role\b/i.test(stmt);
-          if (open && !isRead && !staffOnly) out.push({ file: hit.file, line: hit.line, detail: 'This write policy has a condition of true.' });
+          if (open && !isRead && !staffOnly) out.push({ file: hit.file, line: hit.line, detail: 'This write policy has a condition that is always true.' });
         }
       }
       return out;
@@ -158,14 +411,31 @@ export const RULES = [
     title: 'Your Stripe webhook accepts anything',
     forecast: 'Someone posts a fake "payment succeeded" event to your endpoint and gets your paid plan for free.',
     fix: "Verify every event with stripe.webhooks.constructEvent, using the raw request body and your webhook signing secret, before you act on it.",
-    run({ files }) {
-      const events = /['"`](?:checkout\.session\.completed|customer\.subscription\.(?:created|updated|deleted)|invoice\.(?:paid|payment_succeeded)|payment_intent\.succeeded)['"`]/;
-      return files
-        .filter((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && events.test(f.text) && !/constructEvent(?:Async)?\s*\(|verify_webhook|Webhook\.construct_event/.test(f.text))
-        .map((f) => {
-          const hit = findAll(f, events)[0];
-          return { file: f.path, line: hit.line, detail: 'Handles Stripe events with no signature check in this file.' };
+    run({ files, deps }) {
+      const events = /['"`](?:checkout\.session\.(?:completed|async_payment_\w+|expired)|customer\.subscription\.\w+|invoice\.\w+|payment_intent\.\w+|charge\.\w+)['"`]/;
+      const verifies = /constructEvent(?:Async)?\s*\(|verify_webhook|Webhook\.construct_event|construct_event\(/;
+      // Only a file that reads a request body can be a webhook endpoint.
+      const readsBody = /\breq\.(?:json|text|body|rawBody)\b|\brequest\.(?:json|text|body|data|get_data)\b|\bc\.req\.(?:json|text|raw)\b|@Body\(|getRawBody|\bbuffer\(\s*req|JSON\.parse\(/;
+      // A verification whose failure falls back to parsing the raw body anyway.
+      const swallowed = /catch\s*(?:\([^)]*\))?\s*\{[^}]*JSON\.parse\(/;
+      const notEndpoint = /(^|\/)(scripts|types|components)\/|\.d\.ts$|\.(j|t)sx$|(^|\/)pages\/(?!api\/)/;
+      if (Object.keys(deps).some((d) => /^(@golevelup\/nestjs-stripe|stripe-event-types)$/.test(d))) return [];
+      const byPath = indexByPath(files);
+      const out = [];
+      for (const f of files) {
+        if (!CODE.test(f.path) || NOT_SHIPPED.test(f.path) || notEndpoint.test(f.path)) continue;
+        const text = codeOf(f);
+        if (!events.test(text) || !readsBody.test(text)) continue;
+        const verifiedHere = verifies.test(text) && !swallowed.test(text);
+        const verifiedByHelper = !verifies.test(text) && importedFiles(f, byPath).some((g) => verifies.test(codeOf(g)));
+        if (verifiedHere || verifiedByHelper) continue;
+        out.push({
+          file: f.path,
+          line: firstLine(f, events, text),
+          detail: verifies.test(text) ? 'A failed signature check falls back to the unverified body.' : 'Handles Stripe events with no signature check in this file.',
         });
+      }
+      return out;
     },
   },
   {
@@ -175,13 +445,37 @@ export const RULES = [
     forecast: 'Someone types a crafted value into a form and your database runs it as a command.',
     fix: 'Use a parameterised query. Pass values as parameters and never build SQL with template strings.',
     run({ files }) {
-      const query = /\.(?:query|execute|raw|\$queryRawUnsafe|\$executeRawUnsafe)\s*\(\s*`([^`]*)`/;
-      const userInput = /'\$\{|\$\{\s*(?:req|request|ctx\.request|params|body|searchParams|formData|input|args)\b/;
-      return files
-        .filter((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path))
-        .flatMap((f) => findAll(f, query))
-        .filter((h) => userInput.test(h.match[1]))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'User input is placed directly inside a query.' }));
+      const query = /\.(?:query|execute|raw|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)\s*\(\s*`([^`]*)`/;
+      const direct = /^\s*(?:req|request|ctx\.request|params|body|searchParams|formData|input|args)\b/;
+      // Set by auth middleware, not typed by the user.
+      const trusted = /^\s*(?:req|request)\.(?:user|auth|session)\b|^\s*ctx\.state\.user\b/;
+      const concat = /\.(?:query|execute|raw)\s*\(\s*['"][^'"]*['"]\s*\+\s*(?:req|request|params|body)\b/;
+      const pyFormat = /\.execute\(\s*(?:f"[^"\n]*\{|f'[^'\n]*\{|"[^"\n]*"\s*%|'[^'\n]*'\s*%)/;
+      const out = [];
+      for (const f of files) {
+        if (!CODE.test(f.path) || NOT_SHIPPED.test(f.path)) continue;
+        const text = codeOf(f);
+        // Names taken from the request earlier in the file: const { id } = req.params, const q = req.query.q.
+        const fromRequest = new Set();
+        for (const m of text.matchAll(/(?:const|let|var)\s*\{([^}]*)\}\s*=\s*(?:await\s+)?(?:req|request)\.(?:params|query|body)\b/g)) {
+          for (const part of m[1].split(',')) {
+            const name = part.split(':').pop().split('=')[0].trim();
+            if (/^\w+$/.test(name)) fromRequest.add(name);
+          }
+        }
+        for (const m of text.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*(?:await\s+)?(?:(?:req|request)\.(?:params|query|body)\b|\w*searchParams\.get\(|\w*formData\.get\()/g)) fromRequest.add(m[1]);
+        for (const hit of findAll(f, query, text)) {
+          const tpl = hit.match[1];
+          const exprs = [...tpl.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1]);
+          const quoted = /'%?\$\{/.test(tpl);
+          const userValue = exprs.some((e) => (direct.test(e) && !trusted.test(e)) || fromRequest.has(e.trim().split(/[.[\s]/)[0]));
+          if (quoted || userValue) out.push({ file: hit.file, line: hit.line, detail: 'User input is placed directly inside a query.' });
+        }
+        for (const hit of [...findAll(f, concat, text), ...findAll(f, pyFormat, text)]) {
+          out.push({ file: hit.file, line: hit.line, detail: 'User input is placed directly inside a query.' });
+        }
+      }
+      return out;
     },
   },
   {
@@ -190,17 +484,27 @@ export const RULES = [
     title: 'Your AI route has no spending brake',
     forecast: 'One script loops on this endpoint overnight and you wake up to the invoice.',
     fix: 'Add a per-user and per-IP rate limit in front of this route, plus a monthly spending cap in your AI provider dashboard.',
-    run({ files, deps }) {
-      const limiter = /rate.?limit|ratelimit|throttle|upstash|slowapi/i;
-      if (Object.keys(deps).some((d) => limiter.test(d))) return [];
-      const server = files.filter((f) => SERVER_PATH.test(f.path) && !NOT_SHIPPED.test(f.path));
-      if (server.some((f) => limiter.test(f.text))) return [];
-      const calls = /chat\.completions\.create|messages\.create\(|responses\.create\(|api\.openai\.com|api\.anthropic\.com|generateContent\(/;
-      return server.filter((f) => calls.test(f.text)).map((f) => ({
-        file: f.path,
-        line: findAll(f, calls)[0].line,
-        detail: 'This route calls a paid AI API and the project has no rate limiter.',
-      }));
+    run({ files }) {
+      // A limiter counts only when code uses it. An installed package that nothing imports limits nothing,
+      // and a TODO that says "rate limiting" is a comment, which codeOf leaves out.
+      const limiter = /rate.?limit|ratelimit|slowapi|arcjet|tokenBucket|\bquota\b|\b429\b|Too Many Requests|@nestjs\/throttler|Throttler(?:Module|Guard)|@Throttle\(/i;
+      const isServer = (f) => !NOT_SHIPPED.test(f.path) && CODE.test(f.path) && (SERVER_PATH.test(f.path) || (SERVER_ENTRY.test(f.path) && STARTS_SERVER.test(f.text)));
+      const server = files.filter(isServer);
+      if (files.some((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && limiter.test(codeOf(f)))) return [];
+      const calls = /chat\.completions\.create|messages\.create\(|responses\.create\(|api\.openai\.com|api\.anthropic\.com|generateContent\(|\b(?:streamText|generateText|generateObject|streamObject)\s*\(/;
+      const byPath = indexByPath(files);
+      const out = [];
+      for (const f of server) {
+        const text = codeOf(f);
+        if (calls.test(text)) {
+          out.push({ file: f.path, line: firstLine(f, calls, text), detail: 'This route calls a paid AI API and the project has no rate limiter.' });
+          continue;
+        }
+        // The call sits in a helper the route imports, such as lib/ai.ts.
+        const helper = importedFiles(f, byPath).find((g) => calls.test(codeOf(g)));
+        if (helper) out.push({ file: f.path, line: 1, detail: `This route calls a paid AI API through ${helper.path} and the project has no rate limiter.` });
+      }
+      return out;
     },
   },
   {
@@ -210,11 +514,26 @@ export const RULES = [
     forecast: 'Someone opens dev tools, changes one value, and becomes an admin.',
     fix: 'Store roles in the database and check them on the server for every protected action. Treat anything in the browser as user input.',
     run({ files }) {
-      const regex = /localStorage\.(?:get|set)Item\(\s*['"`](?:isAdmin|is_admin|admin|role|userRole|user_role)['"`]/;
-      return files
-        .filter((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path))
-        .flatMap((f) => findAll(f, regex))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'A role is read from or saved to localStorage.' }));
+      const roleKey = `['"\`](?:isAdmin|is_admin|admin|role|roles|userRole|user_role|permissions|isSuperuser|is_superuser)['"\`]`;
+      const patterns = [
+        new RegExp(`(?:localStorage|sessionStorage)(?:\\.(?:get|set)Item\\(\\s*|\\[\\s*)${roleKey}`),
+        /(?:localStorage|sessionStorage)\.getItem\([^)]*\)[^;\n]*\)\s*(?:\?\.|\.)(?:role|roles|isAdmin|is_admin|permissions)\b/,
+        /Cookies\.get\(\s*['"](?:role|isAdmin|is_admin|admin|permissions)['"]/,
+      ];
+      const out = [];
+      for (const f of files) {
+        if (!CODE.test(f.path) || NOT_SHIPPED.test(f.path)) continue;
+        const text = codeOf(f);
+        for (const regex of patterns) {
+          for (const hit of findAll(f, regex, text)) out.push({ file: hit.file, line: hit.line, detail: 'A role is read from or saved to browser storage.' });
+        }
+        // const user = JSON.parse(localStorage.getItem('user')), and later user.role.
+        for (const m of text.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*JSON\.parse\(\s*(?:localStorage|sessionStorage)\.getItem\(/g)) {
+          const use = findAll(f, new RegExp(`\\b${m[1]}\\s*(?:\\?\\.|\\.)(?:role|roles|isAdmin|is_admin|permissions)\\b`), text)[0];
+          if (use) out.push({ file: use.file, line: use.line, detail: 'A role is read from a user object kept in browser storage.' });
+        }
+      }
+      return out;
     },
   },
   {
@@ -224,11 +543,47 @@ export const RULES = [
     forecast: 'A comment or profile field carries a script, and it runs in the browser of every visitor who sees it.',
     fix: 'Sanitise the value with DOMPurify before rendering it, or render it as plain text.',
     run({ files }) {
-      return files
-        .filter((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && !/DOMPurify|sanitize/i.test(f.text))
-        .flatMap((f) => findAll(f, /dangerouslySetInnerHTML=\{\{\s*__html:\s*([^}]*)\}\}/))
-        .filter((h) => !/^\s*(?:[A-Z][A-Z0-9_]*|`[^`$]*`|'[^']*'|"[^"]*"|JSON\.stringify\()/.test(h.match[1]))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'No sanitiser is used in this file.' }));
+      const sanitiserImport = /(?:from\s*|require\(\s*)['"](?:dompurify|isomorphic-dompurify|sanitize-html|xss|rehype-sanitize|[^'"]*\/sanitize[^'"]*)['"]/;
+      // Values that are not user content: constants, literals, JSON, highlighted code, rendered components.
+      const literal = /^\s*(?:[A-Z][A-Z0-9_]*\b(?![a-z])|`[^`$]*`|'[^']*'|"[^"]*"|JSON\.stringify\()/;
+      // highlighted is the usual name for syntax-highlighter output; Algolia's _highlightResult is user text.
+      const cleaned = /DOMPurify|sanitize|purify|xss\(|clean\(|escape\(|codeToHtml|renderToString\(|^\s*highlighted\w*\s*$/i;
+      const safeValue = { test: (v) => literal.test(v) || cleaned.test(v) };
+      const safeSource = /sanitize|purify|clean|html|\.svg|\.css|\?raw|(^|\/)styles?(\/|$)/i;
+      const sinks = [
+        /dangerouslySetInnerHTML=\{\{\s*__html:\s*([^}]*)\}\}/,
+        /\bv-html="(?!['"])([^"]*)"/,
+        /\{@html\s+(?![`'"])([^}]*)\}/,
+        // A plain string or a template with no ${…} is fixed HTML; a template that fills in a value is not.
+        /\.innerHTML\s*=\s*([^;\n]*)/,
+        /insertAdjacentHTML\([^,]+,\s*([^)\n]*)\)/,
+      ];
+      const domSinks = new Set([sinks[3], sinks[4]]);
+      const out = [];
+      for (const f of files) {
+        if (!CODE.test(f.path) || NOT_SHIPPED.test(f.path)) continue;
+        const text = codeOf(f);
+        if (sanitiserImport.test(text)) continue;
+        // Plain DOM code that turns < into &lt; has its own escaper, and builds its HTML with it.
+        const escapes = /&lt;/.test(f.text);
+        for (const regex of sinks) {
+          if (escapes && domSinks.has(regex)) continue;
+          for (const hit of findAll(f, regex, text)) {
+            const value = hit.match[1] ?? '';
+            if (safeValue.test(value)) continue;
+            const name = value.trim().match(/^[A-Za-z_$][\w$]*/)?.[0];
+            if (name) {
+              const imported = new RegExp(`import\\s+(?:\\{[^}]*\\b${name}\\b[^}]*\\}|${name})[^;\\n]*from\\s*['"]([^'"]+)['"]`).exec(text);
+              if (imported && safeSource.test(imported[1])) continue;
+              // Case matters for the name: Post = … is the component, not the post value.
+              const assigned = new RegExp(`\\b${name}\\s*=\\s*(?:await\\s+)?[^;\\n]*(?:[Ss]anitize|[Pp]urify|xss\\(|clean\\(|escape\\(|codeToHtml|renderToString\\()`);
+              if (assigned.test(text)) continue;
+            }
+            out.push({ file: hit.file, line: hit.line, detail: 'HTML from a variable is put on the page with no sanitiser.' });
+          }
+        }
+      }
+      return out;
     },
   },
   {
@@ -238,11 +593,34 @@ export const RULES = [
     forecast: 'Another site calls your endpoints from its own pages, and you never see it in your logs as a problem.',
     fix: 'Replace the wildcard with the exact origins of your app.',
     run({ files }) {
-      const regex = /Access-Control-Allow-Origin['"]?\s*[:,]\s*['"]\*['"]|cors\(\s*\{\s*origin\s*:\s*['"]\*['"]/;
-      return files
-        .filter((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path))
-        .flatMap((f) => findAll(f, regex))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'The allowed origin is *.' }));
+      const patterns = [
+        [/Access-Control-Allow-Origin['"\]]*\s*[:,=]\s*['"]\*['"]/, 'The allowed origin is *.'],
+        [/key\s*:\s*['"]Access-Control-Allow-Origin['"]\s*,\s*value\s*:\s*['"]\*['"]/, 'The allowed origin is *.'],
+        [/"key"\s*:\s*"Access-Control-Allow-Origin"\s*,\s*"value"\s*:\s*"\*"/, 'The allowed origin is *.'],
+        [/cors\(\s*\{[^}]*origin\s*:\s*['"]\*['"]/, 'The allowed origin is *.'],
+        [/(?:\buse\(\s*|=\s*|,\s*)cors\(\s*\)/, 'cors() with no options allows every origin.'],
+        [/cors\(\s*\{[^}]*origin\s*:\s*true\b/, 'origin: true echoes back any origin.'],
+        [/Access-Control-Allow-Origin['"]?\s*[:,]\s*(?:req|request|c\.req)\.headers/, 'The request origin is echoed back, so every origin is allowed.'],
+        [/allow_origins\s*=\s*\[\s*['"]\*['"]/, 'The allowed origin is *.'],
+      ];
+      const config = /(^|\/)(vercel\.json|netlify\.toml|_headers)$/;
+      const out = [];
+      for (const f of files) {
+        if (NOT_SHIPPED.test(f.path) || !(CODE.test(f.path) || config.test(f.path))) continue;
+        const text = CODE.test(f.path) ? codeOf(f) : f.text;
+        for (const [regex, detail] of patterns) {
+          for (const hit of findAll(f, regex, text)) {
+            // The header set on a browser fetch request does nothing, so it is not a server setting.
+            const before = text.slice(Math.max(0, hit.match.index - 240), hit.match.index);
+            if (/\bfetch\(/.test(before) && !/new Response\(|NextResponse|res\.(?:set|setHeader|header)\(/.test(before)) continue;
+            // Echoing the origin back is fine after it was checked against an allowlist.
+            const lineText = text.slice(text.lastIndexOf('\n', hit.match.index) + 1, text.indexOf('\n', hit.match.index) >>> 0);
+            if (/echoed/.test(detail) && /\.includes\(|\.has\(|indexOf\(|allow(?:ed|list)|whitelist/i.test(lineText + before.slice(-120))) continue;
+            out.push({ file: hit.file, line: hit.line, detail });
+          }
+        }
+      }
+      return out;
     },
   },
   {
@@ -252,12 +630,36 @@ export const RULES = [
     forecast: 'Passwords or tokens end up in a log service that more people can read than your database.',
     fix: 'Remove this log line, or log only that the action happened.',
     run({ files }) {
-      const sensitive = /\b(?:password|passwd|token|secret|apiKey|api_key)\b/i;
-      return files
-        .filter((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path))
-        .flatMap((f) => findAll(f, /console\.(?:log|info|debug)\(([^\n]*)\)/))
-        .filter((h) => sensitive.test(h.match[1].replace(/'[^']*'|"[^"]*"/g, '').replace(/`[^`$]*`/g, '')))
-        .map((h) => ({ file: h.file, line: h.line, detail: 'A sensitive value appears in a log statement.' }));
+      // A name holds a secret when it ends in one: password, accessToken, OPENAI_API_KEY, stripeSecretKey.
+      // tokenCount, secretSanta and hasPassword do not: the last word is not the secret, or it is a yes/no.
+      const words = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().trim().split(/\s+/);
+      const isSecretName = (name) => {
+        const w = words(name);
+        const last = w[w.length - 1];
+        const pair = w.slice(-2).join(' ');
+        if (/^(?:has|is|should|can|show|needs|min|max)$/.test(w[0]) && w.length > 1) return false;
+        return /^(?:password|passwd|token|secret|credentials?|apikey)$/.test(last) || /^(?:api key|private key|secret key|access key)$/.test(pair);
+      };
+      const sensitive = { test: (code) => [...code.matchAll(/[A-Za-z_$][\w$]*/g)].some((m) => isSecretName(m[0])) };
+      // Uses that do not print the value: its length, a slice, a yes/no, or a masked form.
+      const harmless = /(?:password|passwd|token|secret|key|credentials?)\s*(?:\.length|\.slice\(|\.substring\(|\?|!==|===|!=|==)|(?:mask|redact|hash)\w*\(|Boolean\(|!!/i;
+      const out = [];
+      for (const f of files) {
+        if (!CODE.test(f.path) || NOT_SHIPPED.test(f.path)) continue;
+        const text = codeOf(f);
+        const calls = /\.py$/.test(f.path) ? /\bprint\(([^\n]*)\)/ : /\b(?:console|logger|log)\.(?:log|info|debug|warn|error)\(([^\n]*)\)/;
+        for (const hit of findAll(f, calls, text)) {
+          const arg = hit.match[1];
+          // Keep only code: drop quoted strings, and template text outside ${…}.
+          const code = arg.replace(/'[^']*'|"[^"]*"/g, '').replace(/`([^`]*)`/g, (m, body) => [...body.matchAll(/\$\{([^}]*)\}/g)].map((x) => x[1]).join(' '));
+          const leaksEnv = /\bprocess\.env\s*[,)]|\bprocess\.env\s*$/.test(code.trim());
+          const leaksBody = /\b(?:req|request)\.body\b/.test(code) && /password/i.test(text);
+          if (leaksEnv || leaksBody || (sensitive.test(code) && !harmless.test(code))) {
+            out.push({ file: hit.file, line: hit.line, detail: 'A sensitive value appears in a log statement.' });
+          }
+        }
+      }
+      return out;
     },
   },
   {
@@ -266,9 +668,16 @@ export const RULES = [
     title: 'One crash takes down the whole screen',
     forecast: 'A single bad record gives your users a white page, and nobody tells you.',
     fix: 'Add a React error boundary around your routes, or error.tsx in a Next.js app, with a friendly message and a retry.',
-    run({ files, deps, paths }) {
-      if (!deps.react) return [];
-      const has = paths.some((p) => /(^|\/)(global-)?error\.(t|j)sx$/.test(p)) || files.some((f) => /ErrorBoundary|componentDidCatch/.test(f.text));
+    run({ files, pkg, paths }) {
+      const prod = pkg?.dependencies ?? {};
+      const dev = pkg?.devDependencies ?? {};
+      const react = prod.react || dev.react;
+      if (!react) return [];
+      // A component library lists React as a peer and only installs it to develop; it is not an app.
+      if (!prod.react && pkg?.peerDependencies?.react) return [];
+      const nextError = paths.some((p) => /(^|\/)(src\/)?app\/(.*\/)?(global-)?error\.(t|j)sx$|(^|\/)pages\/_error\.(t|j)sx$/.test(p));
+      const boundary = /ErrorBoundary|componentDidCatch|getDerivedStateFromError|errorElement|errorComponent|ErrorComponent/;
+      const has = nextError || files.some((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && boundary.test(codeOf(f)));
       return has ? [] : [{ file: 'package.json', line: 1, detail: 'No error boundary was found.' }];
     },
   },
@@ -278,9 +687,11 @@ export const RULES = [
     title: 'You will hear about errors from your users',
     forecast: 'Your app fails for a week before someone is annoyed enough to email you.',
     fix: 'Add an error tracker such as Sentry on both the client and the server.',
-    run({ deps, paths }) {
+    run({ deps, files }) {
       if (!Object.keys(deps).some((d) => WEB_FRAMEWORK.test(d))) return [];
-      const has = Object.keys(deps).some((d) => /sentry|bugsnag|rollbar|highlight|logrocket|datadog|posthog/i.test(d));
+      const trackers = /sentry|bugsnag|rollbar|highlight|logrocket|datadog|posthog|newrelic|honeybadger|appsignal|elastic-apm|applicationinsights|toucan|raygun|faro|openreplay/i;
+      const cdnScript = files.some((f) => /\.html$/i.test(f.path) && /sentry-cdn\.com|browser\.sentry|js\.sentry/.test(f.text));
+      const has = Object.keys(deps).some((d) => trackers.test(d)) || cdnScript;
       return has ? [] : [{ file: 'package.json', line: 1, detail: 'No error tracking package was found.' }];
     },
   },
@@ -290,12 +701,29 @@ export const RULES = [
     title: 'Nothing checks that a change did not break login',
     forecast: 'A small fix goes live on Friday and signup is broken until Monday.',
     fix: 'Add one test for each money path: sign up, log in, and pay. Run them on every pull request.',
-    run({ paths, pkg }) {
+    run({ paths, pkg, files }) {
       if (!paths.includes('package.json')) return [];
-      const hasFiles = paths.some((p) => /\.(test|spec)\.[a-z]+$|(^|\/)(tests?|e2e|__tests__)\//i.test(p));
-      const script = pkg?.scripts?.test ?? '';
-      const real = script && !/no test specified/i.test(script);
-      return hasFiles || real ? [] : [{ file: 'package.json', line: 1, detail: 'No test files or test script were found.' }];
+      // Test files, not folders: a tests/ folder holding only a README, or e2e/ holding only a config, tests nothing.
+      const named = /\.(test|spec|tests|cy)\.[a-z]+$|_test\.(py|ts|js|go|rs)$|(^|\/)test_[^/]*\.py$|(^|\/)tests?\.(c|m)?(j|t)s$/i;
+      const inTestDir = /(^|\/)(tests?|e2e|__tests__|cypress)\/(?:.*\/)?[^/]+\.((c|m)?(j|t)sx?|py|rs|go)$/i;
+      const tests = paths.filter((p) => !/(^|\/)node_modules\//.test(p) && !/\.config\.[a-z]+$/i.test(p) && (named.test(p) || inTestDir.test(p)));
+      const script = (pkg?.scripts?.test ?? '').trim();
+      // "echo ok", "exit 0", "true" or a lint step pass without testing anything.
+      const noop = !script || /no test specified|^(?:echo\b|exit\s+0\b|true$|:$)|^(?:npm|pnpm|yarn|bun)(?:\s+run)?\s+lint\b|^eslint\b/.test(script);
+      // vitest and jest find test files by name, so with none they test nothing.
+      const needsFiles = /\b(?:vitest|jest)\b/.test(script);
+      if (!tests.length) {
+        if (!noop && !needsFiles) return [];
+        return [{ file: 'package.json', line: 1, detail: noop ? 'No test files or test script were found.' : 'The test script runs a test runner, but there are no test files.' }];
+      }
+      // Every test skipped or left as a todo is the same as no test. Only JavaScript tests are read for this.
+      if (tests.some((p) => !/\.(c|m)?(j|t)sx?$/.test(p))) return [];
+      const loaded = files.filter((f) => tests.includes(f.path));
+      const active = (t) => /\b(?:it|test)\s*\(/.test(t.replace(/\b(?:it|test|describe)\.(?:skip|todo)\s*\(/g, ''));
+      if (loaded.length === tests.length && loaded.every((f) => !active(f.text))) {
+        return [{ file: loaded[0].path, line: 1, detail: 'Every test is skipped or marked todo.' }];
+      }
+      return [];
     },
   },
   {
@@ -304,9 +732,12 @@ export const RULES = [
     title: 'Your deploys are not repeatable',
     forecast: 'A dependency updates itself on the next deploy and production breaks with no code change.',
     fix: 'Commit your lockfile: package-lock.json, pnpm-lock.yaml, yarn.lock or bun.lockb.',
-    run({ paths }) {
+    run({ paths, pkg }) {
       if (!paths.includes('package.json')) return [];
-      const has = paths.some((p) => /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/.test(p));
+      const lockfile = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|deno\.lock)$/;
+      // A root package.json with its own dependencies needs its own lockfile, not just one in a subfolder.
+      const rootDeps = Object.keys(pkg?.dependencies ?? {}).length > 0;
+      const has = rootDeps ? paths.some((p) => !p.includes('/') && lockfile.test(p)) : paths.some((p) => lockfile.test(p));
       return has ? [] : [{ file: 'package.json', line: 1, detail: 'No lockfile was found.' }];
     },
   },

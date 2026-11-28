@@ -135,6 +135,7 @@ describe('sigship', () => {
     const root = project({
       'package.json': JSON.stringify({ name: 'x', dependencies: { react: '^19.0.0', '@sentry/react': '^10.0.0' }, scripts: { test: 'vitest' } }),
       'package-lock.json': '{}',
+      'src/App.test.tsx': "import { test } from 'vitest';\ntest('renders', () => {});\n",
       '.env': 'NEXT_PUBLIC_APP_URL=https://example.com\nDATABASE_URL=your-database-url\n',
       'src/App.tsx': `const THEME = 'x';\nconst a = <script dangerouslySetInnerHTML={{ __html: THEME }} />;\nconst b = <script dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />;\nconst c = <ErrorBoundary />;\nconsole.log('enter your secret token');\nconst d = customer.subscription.id;\n`,
       'db/migrations/1.sql': 'create table public.orders (id uuid primary key);\n',

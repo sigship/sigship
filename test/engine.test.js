@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { scanFiles, verdict, parseAccepts } from '../src/engine.js';
-import { RULES } from '../src/rules.js';
+import { RULES, stripComments } from '../src/rules.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '../src');
 const FAKE_STRIPE = ['sk', 'live', '51Hx0aB2cD3eF4gH5iJ6kL7mN8'].join('_');
@@ -48,5 +48,45 @@ describe('engine', () => {
     const { entries, warnings } = parseAccepts('{"rule":"x"}');
     assert.equal(entries.length, 0);
     assert.match(warnings[0], /must be a JSON array/);
+  });
+});
+
+// Six checks read code with comments removed, so a TODO or a commented-out line never counts.
+describe('stripComments', () => {
+  const same = (a, b) => assert.equal(a.length, b.length, 'the text keeps its length') || assert.equal(a.split('\n').length, b.split('\n').length, 'and its lines');
+
+  it('blanks // and /* */ comments in JavaScript but keeps strings, URLs and regex literals', () => {
+    const src = "// TODO: add rate limiting\nconst url = 'https://api.openai.com/v1'; /* old */\nconst re = /\\/\\/ not a comment/;\nconst t = `a // b`;\n";
+    const out = stripComments(src, 'app/api/chat/route.ts');
+    same(out, src);
+    assert.ok(!/rate limiting|old/.test(out));
+    assert.match(out, /https:\/\/api\.openai\.com\/v1/);
+    assert.match(out, /not a comment/);
+    assert.match(out, /`a \/\/ b`/);
+  });
+
+  it('blanks -- comments in SQL, # in Python and <!-- --> in Vue templates', () => {
+    const sql = "-- create table old (id int);\ncreate table t (id int); -- note\nselect '--kept';\n";
+    const outSql = stripComments(sql, 'db/1.sql');
+    same(outSql, sql);
+    assert.ok(!/old|note/.test(outSql));
+    assert.match(outSql, /'--kept'/);
+    const py = "# print(password)\nx = '#kept'  # note\n";
+    const outPy = stripComments(py, 'app.py');
+    assert.ok(!/password|note/.test(outPy));
+    assert.match(outPy, /'#kept'/);
+    const vue = "<template><!-- v-html=\"bio\" --><p>{{ bio }}</p></template>\n<script>// gone\nexport default {}</script>\n";
+    const outVue = stripComments(vue, 'src/Card.vue');
+    same(outVue, vue);
+    assert.ok(!/v-html|gone/.test(outVue));
+  });
+
+  it('keeps line numbers right for findings after a block comment', () => {
+    const r = scanFiles({ files: [
+      { path: 'package.json', text: '{}' },
+      { path: 'src/lib/log.ts', text: '/*\n * Debug helpers.\n */\nconsole.error("login failed", accessToken);\n' },
+    ] });
+    const hit = r.findings.find((f) => f.id === 'secret-in-logs');
+    assert.equal(hit.line, 4);
   });
 });

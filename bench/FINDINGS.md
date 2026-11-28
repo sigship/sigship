@@ -1,6 +1,45 @@
 # What the planted cases revealed
 
-`npm run bench` on version 0.3.2 over 704 planted cases gives 82.5% precision and 78.8% recall overall. Every miss and false alarm below was planted on purpose to probe a specific edge, except two that turned up by accident (marked **unexpected**). Nothing here changes `src/rules.js`; these are proposals, each with the exact pattern, for the owner of that file. The 30 real repositories in `bench/real-results.json` are quoted only as counts.
+## 0.5.0 results
+
+0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2.
+
+**Read these numbers with care.** The changes were made to fix what these cases found, so the cases now measure whether the fixes work, not how accurate the checks are on code nobody has looked at. The figure that has not been fitted is the held-out set of real repositories in `HELD-OUT.md`, and it has not been re-run for 0.5.0 yet. Quote 0.5.0's planted-case numbers only with this caveat.
+
+| check | 0.3.2 precision | 0.3.2 recall | 0.5.0 precision | 0.5.0 recall |
+|---|---|---|---|---|
+| secret-in-code | 90.9% | 83.3% | 100% | 100% |
+| env-file-committed | 70.8% | 85.0% | 100% | 100% |
+| public-env-secret | 81.8% | 85.7% | 100% | 100% |
+| ai-key-in-browser | 84.2% | 80.0% | 100% | 100% |
+| rls-missing | 94.7% | 90.0% | 100% | 100% |
+| rls-open-write | 94.4% | 85.0% | 100% | 100% |
+| stripe-webhook-unverified | 65.2% | 75.0% | 100% | 100% |
+| sql-string-concat | 88.2% | 75.0% | 100% | 100% |
+| ai-route-no-rate-limit | 81.3% | 65.0% | 95.2% | 100% |
+| role-in-local-storage | 94.1% | 76.2% | 100% | 100% |
+| unsanitized-html | 71.4% | 71.4% | 100% | 100% |
+| cors-wildcard | 82.4% | 66.7% | 95.5% | 100% |
+| secret-in-logs | 72.2% | 61.9% | 100% | 100% |
+| no-error-boundary | 81.8% | 85.7% | 100% | 100% |
+| no-error-tracking | 75.0% | 100.0% | 100% | 100% |
+| no-tests | 100.0% | 59.1% | 100% | 100% |
+| no-lockfile | 90.5% | 95.0% | 100% | 100% |
+
+Where 0.5.0 differs from the proposals:
+
+- **Two false alarms are left, on purpose.**
+  - `ai-route-no-rate-limit` miss/04: `rate-limiter-flexible` is in `package.json`, but no file imports it. 0.5.0 no longer lets a dependency on its own switch the check off, so this case fires. We think the label is wrong: hit/15 (`express-rate-limit` installed, not applied) is the same situation labelled the other way. The label stays as it was, so the numbers are not improved by relabelling.
+  - `cors-wildcard` miss/14: a public, read-only badge image. No rule can tell a deliberately public endpoint from a mistake, so it stays a SEV-3, as proposed.
+- **Placeholder keys.** A key counts as a placeholder when everything after its prefix is one repeated character, starts with `your`, `changeme` or `replace`, or ends with `EXAMPLE` (AWS's documented ids). The proposed prefix test `^(x+|0+|\.+)` was dropped, because real AWS and Stripe keys can start with `0` or `x`.
+- **Google API keys** (`AIza…`) are reported only in server files, since a key in client code is usually a Maps key restricted by referrer.
+- **Comment stripping** keeps strings, template literals and regex literals intact and keeps every line number. `secret-in-code` still reads comments, because a key in a comment is still a leak.
+- **"Every test is skipped"** is judged only when all test files are JavaScript or TypeScript.
+- **`.gitignore`**: `.env.*` no longer counts as ignoring `.env`, in both the CLI and the in-browser check.
+
+## Before 0.5.0
+
+`npm run bench` on version 0.3.2 over 704 planted cases gave 82.5% precision and 78.8% recall overall. Every miss and false alarm below was planted on purpose to probe a specific edge, except two that turned up by accident (marked **unexpected**). They were written as proposals for `src/rules.js`, each with the exact pattern; 0.5.0 applied them, with the differences listed above. The 30 real repositories in `bench/real-results.json` are quoted only as counts.
 
 Scores per check at the time of writing:
 

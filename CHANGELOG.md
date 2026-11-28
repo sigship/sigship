@@ -2,6 +2,28 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.0 — 2026-11-28
+
+An accuracy pass over all 17 checks, from the misses and false alarms listed in `bench/FINDINGS.md`. On the 704 planted benchmark cases, overall precision goes from 82.5% to 99.4% and recall from 78.8% to 100%. Those cases guided the changes, so expect lower figures on code nobody has looked at; the two false alarms left are explained in `bench/FINDINGS.md`. A project that got GO on 0.4.1 can get NO-GO on 0.5.0 when a check now sees a problem it used to miss.
+
+### Changed
+- Comments no longer count. A commented-out table, policy or `v-html`, or the words `rate limiting` or `sanitize` in a TODO, no longer set off a check or switch one off. Strings, URLs and line numbers are kept. Keys are still found in comments.
+- Secrets in code: also finds Stripe webhook signing secrets (`whsec_`), Slack tokens, Supabase secret keys (`sb_secret_`) and, in server files, Google API keys. Placeholders such as `sk-xxxx…`, `your-key-here` and AWS's documented `…EXAMPLE` ids are skipped.
+- `.env` committed: an empty value followed by another line is no longer read as a key. Skips `${OTHER}` references, `file:` and localhost URLs, numbers and setting names such as `_TTL` or `_HEADER`. Finds passwords in connection strings such as `postgres://user:pass@…`. A `.env.test` or `.env.ci` with only dummy values is skipped. Outside git, `.env.*` in `.gitignore` no longer counts as ignoring `.env`.
+- AI key in the browser: finds `dangerouslyAllowBrowser` set to anything but `false`, the `anthropic-dangerous-direct-browser-access` header, and a direct `fetch` to OpenAI or Anthropic with a `VITE_`/`NEXT_PUBLIC_` key, in components and `.html` files.
+- Row-level security: the last enable or disable of each table wins, in migration order. Finds `using (1 = 1)` and policies written in JavaScript migrations.
+- Stripe webhooks: needs a request body in the file, so types, scripts and components no longer fire. Finds a verification error that is caught and the event parsed anyway. A verifying helper imported from another file counts.
+- SQL built from strings: finds `sql.unsafe`, `+` concatenation, `LIKE '%${…}'`, values taken from `req.params`, `req.query` or `req.body`, and Python f-strings and `%` formatting. `req.user` and session values are not user input.
+- AI routes with no rate limit: a limiter only counts when it is imported or used in shipped code; a package in `package.json` alone no longer switches the check off. Finds Vercel AI SDK calls (`streamText`, `generateText` and the like), Express, Hono and Fastify entry files such as `src/server.ts`, and a route that imports a helper making the AI call. Next.js middleware, Arcjet, NestJS Throttler, quotas and `429` responses count as limits.
+- Role in the browser: finds `sessionStorage`, bracket access, a role inside a stored user object, and `Cookies.get('role')`.
+- Unsanitised HTML: finds Vue `v-html`, Svelte `{@html}`, `innerHTML =` and `insertAdjacentHTML`. A sanitiser must be applied to the value or imported, not just named somewhere in the file. Constants, plain strings, `JSON.stringify`, highlighters and server-rendered HTML are skipped.
+- Wildcard CORS: finds `cors()` with no options, `origin: true`, a reflected request origin, Flask and FastAPI settings, `next.config.js` headers, and `vercel.json`, `netlify.toml` and `_headers`. The header on a browser `fetch` and an origin checked against an allowlist are skipped.
+- Secrets in logs: covers `console.error`, `console.warn`, pino/winston-style loggers and Python `print`. Reads `access_token`, `stripeSecretKey` and similar names. Finds a logged `process.env`, and `req.body` in a file that handles passwords. Skips `token.length`, masked or hashed values, `hasPassword`-style flags and prose in template strings.
+- Error boundary: a library with React only as a peer dependency is skipped. Next.js `error.tsx` and `pages/_error`, and React Router `errorElement`, count.
+- Error tracking: also accepts New Relic, Honeybadger, AppSignal, Elastic APM, Application Insights, toucan-js, Raygun, Grafana Faro, OpenReplay and a Sentry script tag.
+- Tests: a `test` script must run something; `echo`, `exit 0`, `true` and a lint command don't count. Test files are counted instead of folders, including Cypress, Deno, Python, Go and Rust layouts. A project whose JavaScript tests are all `.skip` or `.todo` is reported.
+- Lockfile: accepts `npm-shrinkwrap.json` and `deno.lock`. A root `package.json` with dependencies needs a lockfile at the root.
+
 ## 0.4.1 — 2026-11-28
 
 ### Changed

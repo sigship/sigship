@@ -46,7 +46,8 @@ function walk(root) {
 function ignoresEnv(root) {
   const file = join(root, '.gitignore');
   if (!existsSync(file)) return false;
-  return readFileSync(file, 'utf8').split('\n').some((l) => /^\s*\/?\.env(\*|\.\*)?\s*$/.test(l));
+  // .env, .env* and *.env cover .env itself; .env.* only covers files with a suffix, such as .env.local.
+  return readFileSync(file, 'utf8').split('\n').some((l) => /^\s*\/?\.env\*?\s*$|^\s*\*\.env\s*$/.test(l));
 }
 
 // Reads the project: every path, which of them git tracks, and the text of each file a check can read.
