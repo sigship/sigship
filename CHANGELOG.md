@@ -2,6 +2,15 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.3 — 2026-11-29
+
+Apps in sub-folders, such as `frontend/` and `backend/` or `apps/web` and `apps/api`, now get the three project checks. Found by hand-labelling the real-repository benchmark, where two of the 19 dev repositories were missed this way.
+
+### Changed
+- Error boundary: when there is no React app at the root, each React app in a sub-folder is checked on its own and reported at its own `package.json`. A component library with React only as a peer is still skipped.
+- Error tracking: the root and every sub-folder `package.json` are read together, so a tracker installed in `apps/web` counts for the project, and a project with no `package.json` at the root is checked too.
+- Tests: with no `package.json` at the root, the test scripts of the sub-folder packages decide whether a test script runs anything.
+
 ## 0.5.2 — 2026-11-29
 
 Fixes from hand-labelling every finding in the 19 dev repositories of the real-repository benchmark. Details and the labelled precision in `bench/FINDINGS.md`.

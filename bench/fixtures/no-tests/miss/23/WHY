@@ -1,0 +1,1 @@
+No root package.json; the API in apps/api runs jest and has tests

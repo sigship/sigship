@@ -1,6 +1,6 @@
 {
   "date": "2026-11-28",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "checks": [
     {
       "id": "secret-in-code",
@@ -147,34 +147,34 @@
     },
     {
       "id": "no-error-boundary",
-      "hits": 21,
-      "misses": 21,
-      "tp": 21,
+      "hits": 23,
+      "misses": 23,
+      "tp": 23,
       "fp": 0,
       "fn": 0,
-      "tn": 21,
+      "tn": 23,
       "precision": 1,
       "recall": 1
     },
     {
       "id": "no-error-tracking",
-      "hits": 21,
-      "misses": 21,
-      "tp": 21,
+      "hits": 22,
+      "misses": 22,
+      "tp": 22,
       "fp": 0,
       "fn": 0,
-      "tn": 21,
+      "tn": 22,
       "precision": 1,
       "recall": 1
     },
     {
       "id": "no-tests",
-      "hits": 23,
-      "misses": 22,
-      "tp": 23,
+      "hits": 24,
+      "misses": 23,
+      "tp": 24,
       "fp": 0,
       "fn": 0,
-      "tn": 22,
+      "tn": 23,
       "precision": 1,
       "recall": 1
     },
@@ -191,11 +191,11 @@
     }
   ],
   "overall": {
-    "cases": 725,
-    "tp": 363,
+    "cases": 733,
+    "tp": 367,
     "fp": 2,
     "fn": 0,
-    "tn": 360,
+    "tn": 364,
     "precision": 0.995,
     "recall": 1
   }

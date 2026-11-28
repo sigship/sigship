@@ -12,7 +12,7 @@ const Buffer = globalThis.Buffer || {
   },
 };
 
-export const VERSION = "0.5.2";
+export const VERSION = "0.5.3";
 
 // Every SIGSHIP check lives here. A check is plain data plus one small function.
 // Checks only read files. They never call the network and never print a secret.
@@ -230,6 +230,23 @@ function importedFiles(file, byPath) {
 }
 
 const indexByPath = (files) => new Map(files.map((f) => [f.path, f]));
+
+// Every shipped package.json in a sub-folder, parsed, with its folder: frontend/, apps/web/, packages/api/.
+// The root package.json comes from the context instead. Examples, docs and test folders are left out.
+function subPackages(files) {
+  const out = [];
+  for (const f of files) {
+    if (!/\/package\.json$/.test(f.path) || NOT_SHIPPED.test(f.path) || /(^|\/)node_modules\//.test(f.path) || f.path.split('/').length > 4) continue;
+    try {
+      out.push({ dir: f.path.slice(0, -'/package.json'.length), path: f.path, json: JSON.parse(f.text) });
+    } catch {
+      // A package.json that does not parse is not an app we can judge.
+    }
+  }
+  return out;
+}
+const inDir = (dir, path) => !dir || path.startsWith(`${dir}/`);
+const depNames = (json) => Object.keys({ ...json?.dependencies, ...json?.devDependencies });
 
 // ---------- Secrets ----------
 
@@ -749,16 +766,22 @@ const RULES = [
     forecast: 'A single bad record gives your users a white page, and nobody tells you.',
     fix: 'Add a React error boundary around your routes, or error.tsx in a Next.js app, with a friendly message and a retry.',
     run({ files, pkg, paths }) {
-      const prod = pkg?.dependencies ?? {};
-      const dev = pkg?.devDependencies ?? {};
-      const react = prod.react || dev.react;
-      if (!react) return [];
+      const usesReact = (json) => Boolean(json?.dependencies?.react || json?.devDependencies?.react);
       // A component library lists React as a peer and only installs it to develop; it is not an app.
-      if (!prod.react && pkg?.peerDependencies?.react) return [];
-      const nextError = paths.some((p) => /(^|\/)(src\/)?app\/(.*\/)?(global-)?error\.(t|j)sx$|(^|\/)pages\/_error\.(t|j)sx$/.test(p));
+      const isApp = (json) => usesReact(json) && !(!json?.dependencies?.react && json?.peerDependencies?.react);
+      const errorPage = /(^|\/)(src\/)?app\/(.*\/)?(global-)?error\.(t|j)sx$|(^|\/)pages\/_error\.(t|j)sx$/;
       const boundary = /ErrorBoundary|componentDidCatch|getDerivedStateFromError|errorElement|errorComponent|ErrorComponent/;
-      const has = nextError || files.some((f) => CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && boundary.test(codeOf(f)));
-      return has ? [] : [{ file: 'package.json', line: 1, detail: 'No error boundary was found.' }];
+      const hasIn = (dir) =>
+        paths.some((p) => inDir(dir, p) && errorPage.test(p)) ||
+        files.some((f) => inDir(dir, f.path) && CODE.test(f.path) && !NOT_SHIPPED.test(f.path) && boundary.test(codeOf(f)));
+      if (usesReact(pkg)) {
+        if (!isApp(pkg)) return [];
+        return hasIn('') ? [] : [{ file: 'package.json', line: 1, detail: 'No error boundary was found.' }];
+      }
+      // No React app at the root: each React app in a sub-folder (frontend/, apps/web/) is checked on its own.
+      return subPackages(files)
+        .filter((p) => isApp(p.json) && !hasIn(p.dir))
+        .map((p) => ({ file: p.path, line: 1, detail: `No error boundary was found in ${p.dir}/.` }));
     },
   },
   {
@@ -767,12 +790,17 @@ const RULES = [
     title: 'You will hear about errors from your users',
     forecast: 'Your app fails for a week before someone is annoyed enough to email you.',
     fix: 'Add an error tracker such as Sentry on both the client and the server.',
-    run({ deps, files }) {
-      if (!Object.keys(deps).some((d) => WEB_FRAMEWORK.test(d))) return [];
+    run({ deps, files, paths }) {
+      // The root and every app in a sub-folder count together: a tracker in apps/web covers the project.
+      const subs = subPackages(files);
+      const names = [...Object.keys(deps), ...subs.flatMap((p) => depNames(p.json))];
+      if (!names.some((d) => WEB_FRAMEWORK.test(d))) return [];
       const trackers = /sentry|bugsnag|rollbar|highlight|logrocket|datadog|posthog|newrelic|honeybadger|appsignal|elastic-apm|applicationinsights|toucan|raygun|faro|openreplay/i;
       const cdnScript = files.some((f) => /\.html$/i.test(f.path) && /sentry-cdn\.com|browser\.sentry|js\.sentry/.test(f.text));
-      const has = Object.keys(deps).some((d) => trackers.test(d)) || cdnScript;
-      return has ? [] : [{ file: 'package.json', line: 1, detail: 'No error tracking package was found.' }];
+      const has = names.some((d) => trackers.test(d)) || cdnScript;
+      if (has) return [];
+      const where = paths.includes('package.json') || !subs.length ? 'package.json' : (subs.find((p) => depNames(p.json).some((d) => WEB_FRAMEWORK.test(d))) ?? subs[0]).path;
+      return [{ file: where, line: 1, detail: 'No error tracking package was found.' }];
     },
   },
   {
@@ -782,19 +810,24 @@ const RULES = [
     forecast: 'A small fix goes live on Friday and signup is broken until Monday.',
     fix: 'Add one test for each money path: sign up, log in, and pay. Run them on every pull request.',
     run({ paths, pkg, files }) {
-      if (!paths.includes('package.json')) return [];
+      // With no package.json at the root, the apps in sub-folders (apps/api/, frontend/) stand in for it.
+      const root = paths.includes('package.json');
+      const subs = root ? [] : subPackages(files);
+      if (!root && !subs.length) return [];
+      const where = root ? 'package.json' : subs[0].path;
       // Test files, not folders: a tests/ folder holding only a README, or e2e/ holding only a config, tests nothing.
       const named = /\.(test|spec|tests|cy)\.[a-z]+$|_test\.(py|ts|js|go|rs)$|(^|\/)test_[^/]*\.py$|(^|\/)tests?\.(c|m)?(j|t)s$/i;
       const inTestDir = /(^|\/)(tests?|e2e|__tests__|cypress)\/(?:.*\/)?[^/]+\.((c|m)?(j|t)sx?|py|rs|go)$/i;
       const tests = paths.filter((p) => !/(^|\/)node_modules\//.test(p) && !/\.config\.[a-z]+$/i.test(p) && (named.test(p) || inTestDir.test(p)));
-      const script = (pkg?.scripts?.test ?? '').trim();
       // "echo ok", "exit 0", "true" or a lint step pass without testing anything.
-      const noop = !script || /no test specified|^(?:echo\b|exit\s+0\b|true$|:$)|^(?:npm|pnpm|yarn|bun)(?:\s+run)?\s+lint\b|^eslint\b/.test(script);
+      const isNoop = (s) => !s || /no test specified|^(?:echo\b|exit\s+0\b|true$|:$)|^(?:npm|pnpm|yarn|bun)(?:\s+run)?\s+lint\b|^eslint\b/.test(s);
+      const live = (root ? [pkg?.scripts?.test] : subs.map((p) => p.json?.scripts?.test)).map((s) => (s ?? '').trim()).filter((s) => !isNoop(s));
+      const noop = live.length === 0;
       // vitest and jest find test files by name, so with none they test nothing.
-      const needsFiles = /\b(?:vitest|jest)\b/.test(script);
+      const needsFiles = !noop && live.every((s) => /\b(?:vitest|jest)\b/.test(s));
       if (!tests.length) {
         if (!noop && !needsFiles) return [];
-        return [{ file: 'package.json', line: 1, detail: noop ? 'No test files or test script were found.' : 'The test script runs a test runner, but there are no test files.' }];
+        return [{ file: where, line: 1, detail: noop ? 'No test files or test script were found.' : 'The test script runs a test runner, but there are no test files.' }];
       }
       // Every test skipped or left as a todo is the same as no test. Only JavaScript tests are read for this.
       if (tests.some((p) => !/\.(c|m)?(j|t)sx?$/.test(p))) return [];

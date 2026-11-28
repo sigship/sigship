@@ -1,0 +1,1 @@
+{ "name": "@acme/ui", "peerDependencies": { "react": "^18.3.1" }, "devDependencies": { "react": "^18.3.1" } }

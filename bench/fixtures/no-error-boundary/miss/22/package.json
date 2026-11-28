@@ -1,0 +1,1 @@
+{ "name": "campus", "private": true, "devDependencies": { "concurrently": "^9.0.1" } }

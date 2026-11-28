@@ -2,7 +2,7 @@
 
 ## 0.5.0 results
 
-0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below and 0.5.2 adds 12 from hand-labelling. On all 725, 0.5.2 gives 99.5% precision and 100% recall.
+0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below, 0.5.2 adds 12 from hand-labelling and 0.5.3 adds 8 for apps in sub-folders. On all 733, 0.5.3 gives 99.5% precision and 100% recall.
 
 **Read these numbers with care.** The changes were made to fix what these cases found, so the cases now measure whether the fixes work, not how accurate the checks are on code nobody has looked at. The figure that has not been fitted is the held-out set of real repositories in `HELD-OUT.md`, and it has not been re-run for 0.5.0 yet. Quote 0.5.0's planted-case numbers only with this caveat.
 
@@ -45,7 +45,7 @@
 
 **Held-out set.** Counts only; none of these repositories was read. Two more have a SEV-1, one from `secret-in-code` and one from `public-env-secret`, both checks that gained patterns in 0.5.0. One more has `unsanitized-html`, one more has `no-tests`, and one fewer has `secret-in-logs`. Whether these are right will only be known when the held-out set is labelled, the last step before publishing hand-labelled precision.
 
-### Hand labels, dev set (0.5.2)
+### Hand labels, dev set (0.5.2 and 0.5.3)
 
 Every finding in the 19 dev repositories was read and labelled in `labels.json`: right (a problem a careful reviewer would fix before launch) or a false alarm. Each repository was also searched for problems the checks missed. `node bench/real.js --score` prints the table. **These figures are fitted:** 0.5.2 was changed because of what this labelling found, and the dev set is the one we tune on. The held-out set is still unlabelled.
 
@@ -55,8 +55,10 @@ Every finding in the 19 dev repositories was read and labelled in `labels.json`:
 | a check firing in a repository, on 0.5.2 | 53 | 6 | 90% |
 | single findings, on 0.5.2 | 83 | 11 | 88% |
 | single findings of the checks that block a launch (SEV-1 and SEV-2), on 0.5.2 | 36 | 1 | 97% |
+| a check firing in a repository, on 0.5.3 | 57 | 6 | 90% |
+| single findings, on 0.5.3 | 87 | 11 | 89% |
 
-On 0.5.2, 6 of the 19 dev repositories get a NO-GO, and 5 of those are right. The sixth is the bundled game text above.
+On 0.5.2 and 0.5.3, 6 of the 19 dev repositories get a NO-GO, and 5 of those are right. The sixth is the bundled game text above. After 0.5.3 the labelling found no missed problem left in the dev set; that is only as complete as the reading was.
 
 What the labelling changed in 0.5.2, each with planted cases:
 
@@ -68,7 +70,7 @@ Still wrong on 0.5.2, with proposals:
 - **`cors-wildcard`: 8 of 9 findings in the dev set are false alarms.** All 8 are Supabase's standard edge-function CORS header on endpoints that authenticate with a bearer token. A browser never sends that token to another site's request, so `*` exposes nothing that a direct request could not reach. The one right finding relays a service on `127.0.0.1`, where `*` lets any site read it through the visitor's browser. Proposal: report `*` only when the response depends on something the browser adds by itself (cookies, a session, the visitor's network position, such as a localhost or intranet address), and report a reflected origin with credentials allowed as SEV-2. It is SEV-3, so it never changes a verdict.
 - **`secret-in-logs`:** a one-time setup script that prints a refresh token for the developer to copy. No safe rule found.
 - **`unsanitized-html`:** HTML from the app's own bundled text. No safe rule found.
-- **Missed: project checks in sub-folders.** Two repositories keep the app in `frontend/` or `apps/*` with no app at the root, and `no-error-boundary`, `no-error-tracking` and `no-tests` only read the root `package.json`, so 4 findings were missed. Proposal: run them for each `package.json` that has a front-end framework or a server.
+- **Fixed in 0.5.3: project checks in sub-folders.** Two repositories keep the app in `frontend/` or `apps/*` with no app at the root, and `no-error-boundary`, `no-error-tracking` and `no-tests` only read the root `package.json`, so 4 findings were missed. Now `no-error-boundary` checks each React app in a sub-folder on its own when the root has none, `no-error-tracking` reads every `package.json` together, and `no-tests` uses the sub-folder packages when there is no root one. All 4 are found. In the held-out set, one more repository gets `no-error-boundary` and one more `no-error-tracking` (counts only).
 
 Where 0.5.0 differs from the proposals:
 

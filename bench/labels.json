@@ -112,12 +112,19 @@
           "count": 2,
           "label": true,
           "note": "A backend script prints every user's stored password field, some not yet hashed."
+        },
+        "no-error-boundary": {
+          "count": 1,
+          "label": true,
+          "note": "The React app in frontend/ has no error boundary or error page."
+        },
+        "no-error-tracking": {
+          "count": 1,
+          "label": true,
+          "note": "No error tracking package or script in either app."
         }
       },
-      "missed": [
-        "no-error-boundary",
-        "no-error-tracking"
-      ]
+      "missed": []
     },
     "https://github.com/SankrityaT/InstaCare": {
       "tool": "lovable",
@@ -556,12 +563,19 @@
           "count": 1,
           "label": true,
           "note": "Rich-text competition descriptions go onto a public page with no sanitiser."
+        },
+        "no-error-tracking": {
+          "count": 1,
+          "label": true,
+          "note": "No error tracking package or script in any app."
+        },
+        "no-tests": {
+          "count": 1,
+          "label": true,
+          "note": "No test files; the APIs keep npm’s default test script."
         }
       },
-      "missed": [
-        "no-error-tracking",
-        "no-tests"
-      ]
+      "missed": []
     },
     "https://github.com/papotte/stundenzettel": {
       "tool": "cursor",
@@ -648,6 +662,16 @@
           "note": ""
         },
         "secret-in-logs": {
+          "count": 1,
+          "label": null,
+          "note": ""
+        },
+        "no-error-boundary": {
+          "count": 1,
+          "label": null,
+          "note": ""
+        },
+        "no-error-tracking": {
           "count": 1,
           "label": null,
           "note": ""

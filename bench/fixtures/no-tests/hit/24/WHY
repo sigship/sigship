@@ -1,0 +1,1 @@
+No root package.json; the APIs in apps/ have npm's default test script and no tests
