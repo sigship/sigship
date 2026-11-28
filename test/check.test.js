@@ -192,11 +192,10 @@ describe('check page', () => {
     const external = urls.filter((u) => /^(https?:)?\/\//.test(u) && !/^https:\/\/sigship\.dev\//.test(u));
     // The header and footer link out to GitHub, Discord, zoof04 and the launch sites; those are links, not loads.
     const loads = [...html.matchAll(/<(?:script|link|img|iframe|video|audio|source)\b[^>]*\b(?:src|href)="([^"]*)"/g)].map((m) => m[1]);
-    // The two exceptions: the LiftOff and ProgrammerNeeds launch badge pictures in the footer come from their own sites,
-    // because their badge checks only accept those URLs. Both are plain images, and the privacy page says so. No script,
-    // stylesheet or other picture leaves the site.
-    const BADGE_IMG = /^https:\/\/(lift-off\.sh\/images\/badges\/badgeLaunched(Light|Dark)\.webp|programmerneeds\.com\/api\/badge\/sigship\?v=10)$/;
-    assert.deepEqual(loads.filter((u) => /^(https?:)?\/\//.test(u) && !/^https:\/\/sigship\.dev\//.test(u) && !BADGE_IMG.test(u)), [], 'every script, stylesheet and other image is served from this site');
+    // The one exception: LiftOff's launch badge picture in the footer comes from lift-off.sh, as their badge policy and
+    // check expect. It is a plain image, and the privacy page says so. No script, stylesheet or other picture leaves the site.
+    const LIFTOFF_IMG = /^https:\/\/lift-off\.sh\/images\/badges\/badgeLaunched(Light|Dark)\.webp$/;
+    assert.deepEqual(loads.filter((u) => /^(https?:)?\/\//.test(u) && !/^https:\/\/sigship\.dev\//.test(u) && !LIFTOFF_IMG.test(u)), [], 'every script, stylesheet and other image is served from this site');
     assert.ok(external.every((u) => /^https:\/\/(github\.com|discord\.gg|zoof04\.com|startupfa\.me|www\.producthunt\.com|peerpush\.com|lift-off\.sh|www\.uneed\.best|vibeking\.fun|www\.makerhunt\.space|programmerneeds\.com)(\/|$)/.test(u)), external.join(' '));
     assert.ok(/It does not prove the app is safe/.test(html));
     assert.ok(html.includes('/check/check.js') && html.includes('/app.css'));
