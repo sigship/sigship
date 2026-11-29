@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import site, { badge, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng } from '../worker/site.js';
+import site, { badge, buy, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng, LAUNCH_UNTIL } from '../worker/site.js';
 import { OWN_ID, badgeId } from '../scripts/badge-id.js';
 
 const ENV = { WAITLIST_URL: 'https://script.example/exec', WAITLIST_SECRET: 'test-shared-secret' };
@@ -345,5 +345,34 @@ describe('PeerPush badge', () => {
       assert.equal(res.status, 200);
       assert.equal(res.headers.get('content-type'), 'image/png');
     } finally { globalThis.fetch = original; }
+  });
+});
+
+describe('buy buttons', () => {
+  const env = { CHECKOUT_PRO: 'https://pay.example/pro', CHECKOUT_PRO_LAUNCH: 'https://pay.example/pro-launch', CHECKOUT_BUSINESS: 'https://pay.example/business' };
+  const onLaunchDay = () => LAUNCH_UNTIL - 60_000;
+  const afterLaunch = () => LAUNCH_UNTIL + 60_000;
+
+  it('sends the visitor to the launch page on launch day, and to the plain page after it', () => {
+    const during = buy('/buy/pro', env, { now: onLaunchDay });
+    assert.equal(during.status, 302);
+    assert.equal(during.headers.get('location'), 'https://pay.example/pro-launch');
+    assert.equal(during.headers.get('cache-control'), 'no-store');
+    assert.equal(buy('/buy/pro', env, { now: afterLaunch }).headers.get('location'), 'https://pay.example/pro');
+    // No launch page for Business: the plain page, on launch day too.
+    assert.equal(buy('/buy/business/', env, { now: onLaunchDay }).headers.get('location'), 'https://pay.example/business');
+  });
+
+  it('falls back to the waitlist when no checkout page is set, and refuses unknown plans', () => {
+    assert.equal(buy('/buy/pro', {}, { now: onLaunchDay }).headers.get('location'), '/waitlist/?plan=pro');
+    assert.equal(buy('/buy/solo', env).status, 404);
+    assert.equal(buy('/buy/', env).status, 404);
+  });
+
+  it('never puts the checkout address in the page: only the Worker knows it', async () => {
+    const res = await site.fetch(new Request('https://sigship.dev/buy/business'), env);
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), 'https://pay.example/business');
+    assert.equal(await res.text(), '');
   });
 });

@@ -1,5 +1,5 @@
 // Plans and features for the pricing section. One source for the cards, the comparison table and the waitlist form.
-// Only Free is on sale today. Every paid feature carries a status: 'launch' (built and in use today) or the month
+// Free, Pro and Business are on sale today; Cloud is on the waitlist. Every paid feature carries a status: 'launch' (built and in use today) or the month
 // it rolls out by. The site shows the status next to the feature, and a feature that misses its month is refunded on request.
 
 export const PLAN_IDS = ['free', 'pro', 'business', 'solo', 'team', 'agency'];
@@ -46,13 +46,13 @@ export const TRACKS = [
       {
         id: 'pro',
         name: 'Pro',
-        tag: 'Waitlist',
+        tag: 'On sale',
         featured: true,
         price: '$149',
-        per: 'one-time',
-        note: 'Includes 1 year of new checks. Keep it forever.',
+        per: 'a year',
+        note: 'The Pro checks run while your plan is active. Cancel any time.',
         tagline: 'Every check we have, on your own machine and CI.',
-        cta: { label: 'Join the waitlist', plan: 'pro' },
+        cta: { label: 'Buy Pro', plan: 'pro' },
         lead: 'Everything in Free, plus',
         items: [
           ['Pro pack of 7 extra checks', 'launch'],
@@ -75,12 +75,12 @@ export const TRACKS = [
       {
         id: 'business',
         name: 'Business',
-        tag: 'Waitlist',
+        tag: 'On sale',
         price: '$499',
-        per: 'one-time',
-        note: 'Includes 1 year of new checks. Keep it forever.',
+        per: 'a year',
+        note: 'The Pro checks run while your plan is active. Cancel any time.',
         tagline: 'For studios and agencies shipping client apps.',
-        cta: { label: 'Join the waitlist', plan: 'business' },
+        cta: { label: 'Buy Business', plan: 'business' },
         lead: 'Everything in Pro, plus',
         items: ['25 repos', ['White-label client reports', 'jan'], 'Priority support', 'Unlimited team members'],
       },
@@ -172,7 +172,7 @@ export const FEATURES = [
     rows: [
       ['Repos or projects', 'How many codebases the plan covers.', ['Unlimited', '5', '25', '3', '10', '30']],
       ['Team members', 'Who can use it. Self-hosted plans have no seat limit.', ['Unlimited', 'Unlimited', 'Unlimited', '1', '5', '15']],
-      ['New checks and updates', 'Self-hosted paid plans include a year of new checks. You keep what you have after that.', ['Always', '1 year', '1 year', 'Always', 'Always', 'Always']],
+      ['New checks and updates', 'Every paid plan gets each new check while it is active.', ['Always', 'While active', 'While active', 'Always', 'Always', 'Always']],
     ],
   },
   {

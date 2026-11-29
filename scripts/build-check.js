@@ -232,6 +232,7 @@ function body() {
 <h2>Copy the fix</h2>
 <p class="sub">${T('Paste this into Lovable, Bolt, Cursor, or whichever AI tool built your app. It knows what to do with it.', 'The same text as <code>npx sigship --prompt</code>: blocking findings in order, each with file:line and the fix.')}</p>
 <div class="ck-acts"><button class="btn btn-primary" type="button" data-copy="" data-copy-fix><span class="copy-label">Copy the fix</span></button></div>
+<p class="ck-keep">${T('Want every check we have, on your computer and in CI, plus a report you can hand to a client? <a href="/pricing/">See plans</a>.', 'Pro adds the private pack of checks, the client report and the Deep self-check badge: <a href="/pricing/">pricing</a>.')}</p>
 <div class="code ck-code"><div class="code-t code-row"><span>What gets copied</span><button class="copy-btn" type="button" data-copy="" data-copy-fix><span class="copy-label">copy</span></button></div><pre><code data-prompt></code></pre></div>
 </div>
 

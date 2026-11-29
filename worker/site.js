@@ -164,9 +164,25 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
   return new Response(saved && saved.ok ? await saved.arrayBuffer() : null, { status: saved && saved.ok ? 200 : 502, headers: { ...PNG_HEADERS, 'cache-control': 'public, max-age=60' } });
 }
 
+// Buying a plan. /buy/pro and /buy/business send the visitor to the checkout page held in the Worker secrets
+// CHECKOUT_PRO and CHECKOUT_BUSINESS, so the page itself names no payment provider. Until the end of launch day
+// (midnight Pacific, 30 Nov 2026), CHECKOUT_PRO_LAUNCH and CHECKOUT_BUSINESS_LAUNCH, the same pages with the launch
+// discount already applied, are used when set. With no page set, the visitor goes to the waitlist for that plan.
+const BUY_PLANS = new Set(['pro', 'business']);
+export const LAUNCH_UNTIL = Date.parse('2026-12-01T08:00:00Z');
+export function buy(pathname, env = {}, { now = Date.now } = {}) {
+  const plan = pathname.slice('/buy/'.length).replace(/\/$/, '').toLowerCase();
+  if (!BUY_PLANS.has(plan)) return new Response('No such plan.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  const key = plan.toUpperCase();
+  const launch = now() < LAUNCH_UNTIL ? env[`CHECKOUT_${key}_LAUNCH`] : '';
+  const target = launch || env[`CHECKOUT_${key}`] || `/waitlist/?plan=${plan}`;
+  return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env);
     if (url.pathname === '/api/waitlist') return waitlist(request, env);
     if (url.pathname === '/api/lookout') return lookout(request, env);
     if (url.pathname.startsWith('/b/')) return badge(url.pathname, env);

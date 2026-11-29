@@ -9,9 +9,9 @@ const N = RULES.length;
 const PAGES = {
   home: { eyebrow: 'Free · Open source · MIT', color: 'go', head: ['You built it fast.', 'Launch it safe.'], sub: 'The free launch check for apps built with Lovable, Cursor, Bolt, Replit and Claude Code. Plain words, a fix for your AI, nothing uploaded.' },
   checks: { eyebrow: `The ${N} checks`, color: 'amber', head: [`The ${N} mistakes AI tools make most.`, 'We check every one.'], sub: 'Leaked keys, open databases, fake payments, runaway AI bills. Each in plain words, with the fix.' },
-  pricing: { eyebrow: 'Pricing', color: 'amber', head: ['Free today.', 'Bigger powers soon.'], sub: 'Open source and free on your computer. Self-hosted and Cloud plans are on the waitlist with early-bird pricing.' },
-  waitlist: { eyebrow: 'Waitlist · early birds', color: 'amber', head: ['Free today.', '50% off in January.'], sub: 'Join the waitlist by Cyber Monday, 30 November. One email when Pro, Business or Cloud opens, with your 50% code.' },
-  cloud: { eyebrow: 'SIGSHIP Cloud · coming soon', color: 'sky', head: ['We keep watch.', 'You keep building.'], sub: 'Nightly checks of your live apps, a simple score, alerts and a Verified badge.' },
+  pricing: { eyebrow: 'Pricing', color: 'amber', head: ['Free today.', 'Pro and Business on sale.'], sub: 'Open source and free on your computer. Pro and Business are yearly plans, on sale now. Cloud is on the waitlist.' },
+  waitlist: { eyebrow: 'Waitlist · Cloud', color: 'amber', head: ['Pro and Business are open.', 'Cloud is next.'], sub: 'Join the Cloud waitlist: one email the day it opens, with 50% off your first year for everyone on the list by 30 November.' },
+  cloud: { eyebrow: 'SIGSHIP Cloud · waitlist', color: 'sky', head: ['We keep watch.', 'You keep building.'], sub: 'Nightly checks of your live apps, a simple score, alerts and a Verified badge.' },
   badge: { eyebrow: 'Verified badge', color: 'go', head: ['Customers trust apps', 'that show they checked.'], sub: 'A live SIGSHIP badge for your site. It shows the last passing check and switches off if a check fails.' },
   lookout: { eyebrow: 'Lookout · always watching', color: 'coral', head: ['New threats appear every week.', "We're already on it."], sub: 'Every new attack on AI-built apps becomes a new check. Each notice has a source.' },
   docs: { eyebrow: 'Docs', color: 'sky', head: ['Everything in', 'one page.'], sub: 'Install, commands, flags, exit codes, the GitHub check and AI agents.' },

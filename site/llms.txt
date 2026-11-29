@@ -14,7 +14,7 @@
 - [Docs](https://sigship.dev/docs/): install, commands, flags, exit codes
 - [AI agents](https://sigship.dev/agents/): MCP setup for Claude Code, Cursor, Windsurf, Copilot, Gemini CLI and Codex
 - [Pricing](https://sigship.dev/pricing/): free today; paid plans on the waitlist
-- [SIGSHIP Cloud](https://sigship.dev/cloud/): nightly checks and a Verified badge, coming soon
+- [SIGSHIP Cloud](https://sigship.dev/cloud/): nightly checks and a Verified badge, on the waitlist
 - [Lookout](https://sigship.dev/lookout/): new threats and what SIGSHIP does about each
 - [Glossary](https://sigship.dev/glossary/): app security terms in plain English
 - [Readiness score](https://sigship.dev/score/): the published formula behind the 0 to 100 score
