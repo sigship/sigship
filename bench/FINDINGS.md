@@ -2,7 +2,7 @@
 
 ## 0.5.0 results
 
-0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below, 0.5.2 adds 12 from hand-labelling and 0.5.3 adds 8 for apps in sub-folders. On all 733, 0.5.3 gives 99.5% precision and 100% recall.
+0.5.0 built the proposals below into `src/rules.js`. On the same 704 planted cases, `npm run bench` now gives **99.4% precision and 100% recall** overall, up from 82.5% and 78.8% on 0.3.2. 0.5.1 adds 9 cases from the real-repository review below, 0.5.2 adds 12 from hand-labelling, 0.5.3 adds 8 for apps in sub-folders, and 0.5.4 adds 3 and moves one from the hits to the misses (see `cors-wildcard` below). On all 736, 0.5.4 gives 99.5% precision and 100% recall.
 
 **Read these numbers with care.** The changes were made to fix what these cases found, so the cases now measure whether the fixes work, not how accurate the checks are on code nobody has looked at. The figure that has not been fitted is the held-out set of real repositories in `HELD-OUT.md`, and it has not been re-run for 0.5.0 yet. Quote 0.5.0's planted-case numbers only with this caveat.
 
@@ -45,7 +45,7 @@
 
 **Held-out set.** Counts only; none of these repositories was read. Two more have a SEV-1, one from `secret-in-code` and one from `public-env-secret`, both checks that gained patterns in 0.5.0. One more has `unsanitized-html`, one more has `no-tests`, and one fewer has `secret-in-logs`. Whether these are right will only be known when the held-out set is labelled, the last step before publishing hand-labelled precision.
 
-### Hand labels, dev set (0.5.2 and 0.5.3)
+### Hand labels, dev set (0.5.2 to 0.5.4)
 
 Every finding in the 19 dev repositories was read and labelled in `labels.json`: right (a problem a careful reviewer would fix before launch) or a false alarm. Each repository was also searched for problems the checks missed. `node bench/real.js --score` prints the table. **These figures are fitted:** 0.5.2 was changed because of what this labelling found, and the dev set is the one we tune on. The held-out set is still unlabelled.
 
@@ -57,8 +57,10 @@ Every finding in the 19 dev repositories was read and labelled in `labels.json`:
 | single findings of the checks that block a launch (SEV-1 and SEV-2), on 0.5.2 | 36 | 1 | 97% |
 | a check firing in a repository, on 0.5.3 | 57 | 6 | 90% |
 | single findings, on 0.5.3 | 87 | 11 | 89% |
+| a check firing in a repository, on 0.5.4 | 57 | 2 | 97% |
+| single findings, on 0.5.4 | 87 | 3 | 97% |
 
-On 0.5.2 and 0.5.3, 6 of the 19 dev repositories get a NO-GO, and 5 of those are right. The sixth is the bundled game text above. After 0.5.3 the labelling found no missed problem left in the dev set; that is only as complete as the reading was.
+From 0.5.2 on, 6 of the 19 dev repositories get a NO-GO, and 5 of those are right. The sixth is the bundled game text above. After 0.5.3 the labelling found no missed problem left in the dev set; that is only as complete as the reading was.
 
 What the labelling changed in 0.5.2, each with planted cases:
 
@@ -67,7 +69,8 @@ What the labelling changed in 0.5.2, each with planted cases:
 
 Still wrong on 0.5.2, with proposals:
 
-- **`cors-wildcard`: 8 of 9 findings in the dev set are false alarms.** All 8 are Supabase's standard edge-function CORS header on endpoints that authenticate with a bearer token. A browser never sends that token to another site's request, so `*` exposes nothing that a direct request could not reach. The one right finding relays a service on `127.0.0.1`, where `*` lets any site read it through the visitor's browser. Proposal: report `*` only when the response depends on something the browser adds by itself (cookies, a session, the visitor's network position, such as a localhost or intranet address), and report a reflected origin with credentials allowed as SEV-2. It is SEV-3, so it never changes a verdict.
+- **Fixed in 0.5.4: `cors-wildcard` on bearer-token APIs.** On 0.5.3, 8 of the 9 findings in the dev set were false alarms, all Supabase's standard edge-function CORS header. A browser never attaches a bearer token to another site's request, so `*` on an API that expects `Authorization` exposes nothing that a direct request could not reach. Now a `*` origin is skipped when the file allows the `Authorization` header and nothing in it relies on what the browser adds by itself: cookies, a session, credentials, or a localhost or intranet address it relays. A reflected origin and `cors()` with no options are reported as before. In the dev set the 8 false alarms are gone and the one right finding, the localhost relay, stays. In the held-out set, the one repository with this finding no longer gets it; whether it was right is not known, since that repository has never been read.
+  - **A planted label changed, on purpose.** `cors-wildcard` hit/04, the Supabase template on its own, is now miss/21: it asks for a bearer token and sets no cookie, so by the reasoning above it is not a problem. hit/13, a `*` with no token at all, stays a hit. New cases guard the change: hit/22 (the template plus a session cookie), hit/23 (a localhost relay), miss/22 (an Express API that takes a bearer token).
 - **`secret-in-logs`:** a one-time setup script that prints a refresh token for the developer to copy. No safe rule found.
 - **`unsanitized-html`:** HTML from the app's own bundled text. No safe rule found.
 - **Fixed in 0.5.3: project checks in sub-folders.** Two repositories keep the app in `frontend/` or `apps/*` with no app at the root, and `no-error-boundary`, `no-error-tracking` and `no-tests` only read the root `package.json`, so 4 findings were missed. Now `no-error-boundary` checks each React app in a sub-folder on its own when the root has none, `no-error-tracking` reads every `package.json` together, and `no-tests` uses the sub-folder packages when there is no root one. All 4 are found. In the held-out set, one more repository gets `no-error-boundary` and one more `no-error-tracking` (counts only).

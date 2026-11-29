@@ -43,11 +43,6 @@
           "count": 1,
           "label": true,
           "note": "No test files."
-        },
-        "cors-wildcard": {
-          "count": 1,
-          "label": false,
-          "note": "Supabase's standard CORS header on a public newsletter signup; nothing to protect."
         }
       },
       "missed": []
@@ -71,11 +66,6 @@
           "count": 1,
           "label": true,
           "note": "No test files."
-        },
-        "cors-wildcard": {
-          "count": 2,
-          "label": false,
-          "note": "Supabase's standard CORS header on functions called by the server with a bearer token."
         }
       },
       "missed": []
@@ -191,11 +181,6 @@
           "count": 1,
           "label": true,
           "note": "The only test is the placeholder that checks true is true."
-        },
-        "cors-wildcard": {
-          "count": 4,
-          "label": false,
-          "note": "Supabase's standard CORS header; the endpoint uses a bearer token, so * exposes nothing."
         }
       },
       "missed": []
@@ -342,11 +327,6 @@
         },
         "no-lockfile": {
           "count": 1,
-          "label": null,
-          "note": ""
-        },
-        "cors-wildcard": {
-          "count": 30,
           "label": null,
           "note": ""
         }
@@ -693,11 +673,6 @@
           "count": 1,
           "label": true,
           "note": "No test files and no test script."
-        },
-        "cors-wildcard": {
-          "count": 1,
-          "label": false,
-          "note": "Supabase's standard CORS header on an admin function that checks the caller."
         }
       },
       "missed": []

@@ -375,7 +375,7 @@ The score and its history come with every Cloud plan, rolling out by January. Th
 ## Accuracy
 The numbers
 
-Measured on 2026-11-28 with sigship 0.5.3. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
+Measured on 2026-11-29 with sigship 0.5.4. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
 
 CheckRight when it flagsFinds what is thereCases
 
@@ -401,7 +401,7 @@ Admin access is decided in the browser100%100%43
 
 Raw HTML goes straight onto the page100%100%49
 
-Any website can call your API95.5%100%41
+Any website can call your API95.7%100%44
 
 A secret may be going to your logs100%100%44
 

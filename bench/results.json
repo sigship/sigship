@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-28",
-  "version": "0.5.3",
+  "date": "2026-11-29",
+  "version": "0.5.4",
   "checks": [
     {
       "id": "secret-in-code",
@@ -125,13 +125,13 @@
     },
     {
       "id": "cors-wildcard",
-      "hits": 21,
-      "misses": 20,
-      "tp": 21,
+      "hits": 22,
+      "misses": 22,
+      "tp": 22,
       "fp": 1,
       "fn": 0,
-      "tn": 19,
-      "precision": 0.955,
+      "tn": 21,
+      "precision": 0.957,
       "recall": 1
     },
     {
@@ -191,11 +191,11 @@
     }
   ],
   "overall": {
-    "cases": 733,
-    "tp": 367,
+    "cases": 736,
+    "tp": 368,
     "fp": 2,
     "fn": 0,
-    "tn": 364,
+    "tn": 366,
     "precision": 0.995,
     "recall": 1
   }

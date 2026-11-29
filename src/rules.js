@@ -681,11 +681,20 @@ export const RULES = [
         [/allow_origins\s*=\s*\[\s*['"]\*['"]/, 'The allowed origin is *.'],
       ];
       const config = /(^|\/)(vercel\.json|netlify\.toml|_headers)$/;
+      // A browser never attaches a bearer token to another site's request, so * on an API that expects
+      // Authorization exposes nothing a direct request could not reach. Supabase's edge-function template is
+      // the common case. It still counts when the file also leans on something the browser adds by itself:
+      // cookies, a session, credentials, or the visitor's network (a localhost or intranet address it relays).
+      const tokenAuth = /Access-Control-Allow-Headers['"\]]*\s*[:,=]\s*['"`][^'"`]*\bauthorization\b|allow(?:ed)?_?[Hh]eaders\s*[:=]\s*\[[^\]]*['"`]authorization['"`]/i;
+      const ambient = /Access-Control-Allow-Credentials['"\]]*\s*[:,=]\s*['"`]?true|\bcredentials\s*[:=]\s*true|\bcookies?\b|Set-Cookie|getServerSession|express-session|\bsession\s*\(/i;
+      const privateNet = /\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d)|\.internal\b/i;
       const out = [];
       for (const f of files) {
         if (NOT_SHIPPED.test(f.path) || !(CODE.test(f.path) || config.test(f.path))) continue;
         const text = CODE.test(f.path) ? codeOf(f) : f.text;
+        const bearerOnly = tokenAuth.test(text) && !ambient.test(text) && !privateNet.test(text);
         for (const [regex, detail] of patterns) {
+          if (bearerOnly && detail === 'The allowed origin is *.') continue;
           for (const hit of findAll(f, regex, text)) {
             // The header set on a browser fetch request does nothing, so it is not a server setting.
             const before = text.slice(Math.max(0, hit.match.index - 240), hit.match.index);

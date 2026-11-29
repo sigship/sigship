@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-28",
-  "version": "0.5.3",
+  "date": "2026-11-29",
+  "version": "0.5.4",
   "pinnedTo": {
     "date": "2026-11-10",
     "version": "0.3.2"
@@ -56,8 +56,8 @@
         "findings": 5
       },
       "cors-wildcard": {
-        "repos": 6,
-        "findings": 39
+        "repos": 1,
+        "findings": 1
       },
       "secret-in-logs": {
         "repos": 5,
@@ -88,7 +88,7 @@
       "set": "held-out",
       "commit": "f807dcf9537f8204bf82fbea04c542b136ca073f",
       "filesRead": 147,
-      "ms": 150,
+      "ms": 153,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -110,20 +110,19 @@
       "counts": {
         "sev1": 0,
         "sev2": 0,
-        "sev3": 4
+        "sev3": 3
       },
       "checks": {
         "no-error-boundary": 1,
         "no-error-tracking": 1,
-        "no-tests": 1,
-        "cors-wildcard": 1
+        "no-tests": 1
       }
     },
     {
       "url": "https://github.com/josephkamau32/LinguaLearn",
       "tool": "lovable",
       "set": "dev",
-      "error": "Command failed: git -C /var/folders/6d/gtp5v21s3l710f5dljmk4rn00000gn/T/sigship-real-OTkELC fetch --depth 1 --quiet --no-tags https://github.com/josephkamau32/LinguaLearn f1cc2e2ea82ec7e7504da0d931503112e80ec25e"
+      "error": "Command failed: git -C /var/folders/6d/gtp5v21s3l710f5dljmk4rn00000gn/T/sigship-real-BAuWiu fetch --depth 1 --quiet --no-tags https://github.com/josephkamau32/LinguaLearn f1cc2e2ea82ec7e7504da0d931503112e80ec25e"
     },
     {
       "url": "https://github.com/karthik558/GuestIT-Portal",
@@ -131,17 +130,16 @@
       "set": "dev",
       "commit": "43e5066475f0474d751aa760b0ae1bec15361e7f",
       "filesRead": 108,
-      "ms": 62,
+      "ms": 63,
       "counts": {
         "sev1": 0,
         "sev2": 0,
-        "sev3": 5
+        "sev3": 3
       },
       "checks": {
         "no-error-boundary": 1,
         "no-error-tracking": 1,
-        "no-tests": 1,
-        "cors-wildcard": 2
+        "no-tests": 1
       }
     },
     {
@@ -150,7 +148,7 @@
       "set": "dev",
       "commit": "9bbf2bf4b86d9a193d3ac37a09f7be7b3a4db0e1",
       "filesRead": 169,
-      "ms": 116,
+      "ms": 119,
       "counts": {
         "sev1": 10,
         "sev2": 2,
@@ -204,7 +202,7 @@
       "set": "held-out",
       "commit": "49c972a20e96b7bc247cd835cae33fc99daa3e2d",
       "filesRead": 214,
-      "ms": 103,
+      "ms": 101,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -222,17 +220,16 @@
       "set": "dev",
       "commit": "c411c1698cf6cc68541536e3981526a51e7606ba",
       "filesRead": 90,
-      "ms": 55,
+      "ms": 56,
       "counts": {
         "sev1": 0,
         "sev2": 0,
-        "sev3": 7
+        "sev3": 3
       },
       "checks": {
         "no-error-boundary": 1,
         "no-error-tracking": 1,
-        "no-tests": 1,
-        "cors-wildcard": 4
+        "no-tests": 1
       }
     },
     {
@@ -241,7 +238,7 @@
       "set": "held-out",
       "commit": "8039683a7efff52b6f0b8bc96fe8d8567d175bea",
       "filesRead": 103,
-      "ms": 65,
+      "ms": 64,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -277,7 +274,7 @@
       "set": "dev",
       "commit": "870a139a38a88bbcfafc13eec32fe5b3c65844d0",
       "filesRead": 21,
-      "ms": 31,
+      "ms": 30,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -295,7 +292,7 @@
       "set": "dev",
       "commit": "fc4a11737def870dc6a16e967c10a1aeb3b826e4",
       "filesRead": 86,
-      "ms": 79,
+      "ms": 80,
       "counts": {
         "sev1": 0,
         "sev2": 2,
@@ -314,7 +311,7 @@
       "set": "dev",
       "commit": "14288273e0a30dbf91b781534ae8c3bfb9af7c52",
       "filesRead": 97,
-      "ms": 60,
+      "ms": 59,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -332,18 +329,17 @@
       "set": "held-out",
       "commit": "4298f5736dab503a3b51ff2bc512dbe1dadea923",
       "filesRead": 766,
-      "ms": 307,
+      "ms": 315,
       "counts": {
         "sev1": 13,
         "sev2": 0,
-        "sev3": 32
+        "sev3": 2
       },
       "checks": {
         "rls-open-write": 11,
         "rls-missing": 2,
         "no-error-tracking": 1,
-        "no-lockfile": 1,
-        "cors-wildcard": 30
+        "no-lockfile": 1
       }
     },
     {
@@ -352,7 +348,7 @@
       "set": "held-out",
       "commit": "986023d0aa9c980f4af796bdfbfd9aa6a44bebac",
       "filesRead": 43,
-      "ms": 56,
+      "ms": 52,
       "counts": {
         "sev1": 2,
         "sev2": 1,
@@ -391,7 +387,7 @@
       "set": "dev",
       "commit": "26282cf348b7c7782a6f701b74a804ba4fe55eee",
       "filesRead": 264,
-      "ms": 143,
+      "ms": 146,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -409,7 +405,7 @@
       "set": "dev",
       "commit": "6fc4a6eb27a007087882ff313d3ad40d84e3c608",
       "filesRead": 212,
-      "ms": 93,
+      "ms": 96,
       "counts": {
         "sev1": 0,
         "sev2": 2,
@@ -447,7 +443,7 @@
       "set": "held-out",
       "commit": "cb9d801749952fa9f7294048a03b4a030e204e8b",
       "filesRead": 98,
-      "ms": 61,
+      "ms": 62,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -486,7 +482,7 @@
       "set": "dev",
       "commit": "db2b5ffaa6e5b7eadfa7149ad604395d4167cc28",
       "filesRead": 535,
-      "ms": 143,
+      "ms": 147,
       "counts": {
         "sev1": 0,
         "sev2": 1,
@@ -504,7 +500,7 @@
       "set": "dev",
       "commit": "7f579727680fc8317beff115245738e5e4ab9a33",
       "filesRead": 454,
-      "ms": 132,
+      "ms": 133,
       "counts": {
         "sev1": 0,
         "sev2": 0,
@@ -521,7 +517,7 @@
       "set": "held-out",
       "commit": "d29ef8c9a1c948fc496bf9184fde984ca1d7e725",
       "filesRead": 159,
-      "ms": 83,
+      "ms": 85,
       "counts": {
         "sev1": 1,
         "sev2": 0,
@@ -540,7 +536,7 @@
       "set": "dev",
       "commit": "a5229af4bfae0282636dec38ebe626656d634c0f",
       "filesRead": 1694,
-      "ms": 558,
+      "ms": 607,
       "counts": {
         "sev1": 19,
         "sev2": 0,
@@ -558,7 +554,7 @@
       "set": "held-out",
       "commit": "d36e5d6a9a603f6396f7ea6aa04785f618d6e05c",
       "filesRead": 1505,
-      "ms": 682,
+      "ms": 692,
       "counts": {
         "sev1": 6,
         "sev2": 10,
@@ -578,16 +574,15 @@
       "set": "dev",
       "commit": "301a932a62a3db9a8c24fe147c495668f012b21d",
       "filesRead": 161,
-      "ms": 132,
+      "ms": 130,
       "counts": {
         "sev1": 0,
         "sev2": 0,
-        "sev3": 3
+        "sev3": 2
       },
       "checks": {
         "no-error-tracking": 1,
-        "no-tests": 1,
-        "cors-wildcard": 1
+        "no-tests": 1
       }
     },
     {
@@ -613,7 +608,7 @@
       "set": "dev",
       "commit": "5a3f92a0ed5bee268abde0afa91a7f8299400f27",
       "filesRead": 85,
-      "ms": 69,
+      "ms": 70,
       "counts": {
         "sev1": 0,
         "sev2": 0,

@@ -1,0 +1,1 @@
+Supabase edge-function corsHeaders template: * with Authorization, no cookies (moved from hit/04 in 0.5.4)
