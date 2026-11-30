@@ -360,6 +360,34 @@ describe('Product Hunt badge', () => {
   });
 });
 
+describe('Launch-week offer on the pages', () => {
+  const page = (path) => readFileSync(new URL(`../site${path}`, import.meta.url), 'utf8');
+  const until = new Date(LAUNCH_UNTIL).toISOString().replace('.000Z', 'Z');
+
+  it('names the LAUNCH50 code and the half prices, the same as the launch posts', () => {
+    for (const path of ['/pricing/index.html', '/index.html']) {
+      const html = page(path);
+      assert.match(html, /every plan with code <b>LAUNCH50<\/b> until Sunday 6 December/, `${path} names the code`);
+      assert.match(html, /Pro is \$74\.50 and Business \$249\.50, paid once/, `${path} gives the half prices`);
+    }
+  });
+
+  it('shows the half price on the Pro and Business cards, with the regular price ready for when the offer ends', () => {
+    const html = page('/pricing/index.html');
+    for (const [sale, price] of [['$74.50', '$149'], ['$249.50', '$499']]) {
+      assert.ok(html.includes(`<span class="y" data-until="${until}"><b>${sale}</b><span><s>${price}</s> one-time</span></span><span class="y" data-after="${until}" hidden><b>${price}</b><span>one-time</span></span>`), `${sale} now, ${price} after`);
+    }
+    assert.equal(html.match(/data-until="[^"]+">50% off<\/span>/g).length, 2, 'a 50% off tag on Pro and Business only');
+  });
+
+  it('no longer tells people or AI tools that Pro and Business are on a waitlist', () => {
+    assert.doesNotMatch(page('/llms.txt'), /paid plans on the waitlist/);
+    assert.match(page('/llms.txt'), /Pro \(\$149\) and Business \(\$499\) on sale now, paid once/);
+    assert.doesNotMatch(page('/llms-full.txt'), /Paid plans with extra checks are on the waitlist/);
+    for (const path of ['/pricing/index.html', '/index.html']) assert.doesNotMatch(page(path), /when Pro and Cloud open|Join the waitlist by 30 November/);
+  });
+});
+
 describe('PeerPush badge', () => {
   const png = (...rest) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...rest]).buffer;
   const live = png(1, 2, 3);

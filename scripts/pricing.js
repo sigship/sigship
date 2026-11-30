@@ -49,6 +49,7 @@ export const TRACKS = [
         tag: 'On sale',
         featured: true,
         price: '$149',
+        sale: '$74.50', // launch week: 50% off with LAUNCH50, until LAUNCH_UNTIL in scripts/build-site.js
         per: 'one-time',
         note: 'Includes 1 year of new checks. Keep it forever.',
         tagline: 'Every check we have, on your own machine and CI.',
@@ -78,6 +79,7 @@ export const TRACKS = [
         name: 'Business',
         tag: 'On sale',
         price: '$499',
+        sale: '$249.50',
         per: 'one-time',
         note: 'Includes 1 year of new checks. Keep it forever.',
         tagline: 'For studios and agencies shipping client apps.',

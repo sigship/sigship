@@ -328,8 +328,9 @@
   addEventListener('hashchange', openHash);
   openHash();
 
-  // ---------- An offer with an end time hides itself once it has passed ----------
+  // ---------- An offer with an end time hides itself once it has passed, and what it stood in for shows ----------
   for (const el of $$('[data-until]')) if (Date.now() >= Date.parse(el.dataset.until)) el.hidden = true;
+  for (const el of $$('[data-after]')) if (Date.now() >= Date.parse(el.dataset.after)) el.hidden = false;
 
   // ---------- Announcement strip ----------
   $$('[data-strip-close]').forEach((b) => b.addEventListener('click', () => { root.classList.remove('has-strip'); store.set('sigship-strip-cm26', 'x'); }));

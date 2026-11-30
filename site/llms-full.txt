@@ -27,7 +27,7 @@ No. You run one command, and it gives you one prompt to paste into your AI tool,
 No. The free tool runs entirely on your computer and makes no network calls. Your code, keys and results never leave your machine.
 
 ### Is it really free?
-Yes. The tool is open source under the MIT licence, with no signup, no card and no limit on projects. Paid plans with extra checks are on the waitlist.
+Yes. The tool is open source under the MIT licence, with no signup, no card and no limit on projects. Pro and Business add 21 more checks and client reports, paid once; SIGSHIP Cloud is on the waitlist.
 
 ## Checks
 ### A live secret is sitting in your code (secret-in-code, SEV-1)
