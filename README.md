@@ -251,8 +251,8 @@ Full details: [sigship.dev/privacy](https://sigship.dev/privacy/).
 
 The free tool is open source and stays free. Paid plans come in two kinds:
 
-- **Self-hosted Pro ($149 a year) and Business ($499 a year), on sale now.** A licence key adds the Pro pack of 21 extra checks, the client report with a pre-launch checklist, and for Business white-label reports, all run on your own machine and CI. Your code never leaves. Set `SIGSHIP_KEY` to your key and run `npx sigship`.
-- **SIGSHIP Cloud: Solo ($19), Team ($59) and Agency ($149) a month, on the waitlist.** Connect a repo from GitHub, Lovable, Bolt, Replit and other AI tools, and SIGSHIP checks every push, watches your live site and tells you what to fix in plain English.
+- **Self-hosted Pro ($149) and Business ($499), paid once, on sale now.** A licence key adds the Pro pack of 21 extra checks, the client report with a pre-launch checklist, and for Business white-label reports, all run on your own machine and CI. A year of new checks is included and you keep the key. Your code never leaves. Set `SIGSHIP_KEY` to your key and run `npx sigship`.
+- **SIGSHIP Cloud: Solo, Team and Agency, monthly or yearly (from $19 a month billed yearly), on the waitlist.** Connect a repo from GitHub, Lovable, Bolt, Replit and other AI tools, and SIGSHIP checks every push, watches your live site and tells you what to fix in plain English.
 
 See every feature, [buy Pro or Business](https://sigship.dev/pricing/), or join the Cloud waitlist.
 
@@ -265,7 +265,7 @@ SIGSHIP_KEY=your-key npx sigship --report --brand "Your Studio" --logo logo.png 
 npx sigship init --pro                      # pull request comments and a nightly check
 ```
 
-For the nightly check and pull request comments, add the key as the repository secret `SIGSHIP_KEY`, and optionally `SLACK_WEBHOOK_URL` for Slack alerts. SIGSHIP checks the key on every run, so Pro checks stop on the first run after a subscription ends. If the licence server can't be reached, it uses its last download of the Pro pack if that is less than 3 days old, or else the free checks. A network problem never fails a scan.
+For the nightly check and pull request comments, add the key as the repository secret `SIGSHIP_KEY`, and optionally `SLACK_WEBHOOK_URL` for Slack alerts. SIGSHIP checks the key on every run, so Pro checks stop on the first run after a key is refunded or revoked. If the licence server can't be reached, it uses its last download of the Pro pack if that is less than 3 days old, or else the free checks. A network problem never fails a scan.
 
 ## Limits
 

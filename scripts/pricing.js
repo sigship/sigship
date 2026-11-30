@@ -1,5 +1,5 @@
 // Plans and features for the pricing section. One source for the cards, the comparison table and the waitlist form.
-// Free, Pro and Business are on sale today; Cloud is on the waitlist. Every paid feature carries a status: 'launch' (built and in use today) or the month
+// Free costs nothing. Pro and Business are one-time purchases, on sale today. Cloud is monthly or yearly, on the waitlist. Every paid feature carries a status: 'launch' (built and in use today) or the month
 // it rolls out by. The site shows the status next to the feature, and a feature that misses its month is refunded on request.
 
 export const PLAN_IDS = ['free', 'pro', 'business', 'solo', 'team', 'agency'];
@@ -49,8 +49,8 @@ export const TRACKS = [
         tag: 'On sale',
         featured: true,
         price: '$149',
-        per: 'a year',
-        note: 'The Pro checks run while your plan is active. Cancel any time.',
+        per: 'one-time',
+        note: 'Includes 1 year of new checks. Keep it forever.',
         tagline: 'Every check we have, on your own machine and CI.',
         cta: { label: 'Buy Pro', plan: 'pro' },
         lead: 'Everything in Free, plus',
@@ -78,8 +78,8 @@ export const TRACKS = [
         name: 'Business',
         tag: 'On sale',
         price: '$499',
-        per: 'a year',
-        note: 'The Pro checks run while your plan is active. Cancel any time.',
+        per: 'one-time',
+        note: 'Includes 1 year of new checks. Keep it forever.',
         tagline: 'For studios and agencies shipping client apps.',
         cta: { label: 'Buy Business', plan: 'business' },
         lead: 'Everything in Pro, plus',
@@ -174,7 +174,7 @@ export const FEATURES = [
     rows: [
       ['Repos or projects', 'The 17 free checks run on as many repos as you like, on every plan, including after you buy. The number is how many repos get the Pro checks (Pro and Business) or are watched for you (Cloud).', ['Unlimited', 'Unlimited, Pro checks on 5', 'Unlimited, Pro checks on 25', '3', '10', '30']],
       ['Team members', 'Who can use it. Self-hosted plans have no seat limit.', ['Unlimited', 'Unlimited', 'Unlimited', '1', '5', '15']],
-      ['New checks and updates', 'Every paid plan gets each new check while it is active.', ['Always', 'While active', 'While active', 'Always', 'Always', 'Always']],
+      ['New checks and updates', 'Pro and Business are paid once and include a year of new checks. You keep what you have after that. Cloud plans get every new check while they run.', ['Always', '1 year', '1 year', 'Always', 'Always', 'Always']],
     ],
   },
   {
