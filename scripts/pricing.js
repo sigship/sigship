@@ -68,7 +68,8 @@ export const TRACKS = [
           ['Security headers and login rate limits', 'launch'],
           ['Deep self-check badge', 'launch'],
           ['Hallucinated and look-alike packages', 'jan'],
-          '5 repos, unlimited team members',
+          'Pro checks on 5 repos; the free checks stay unlimited',
+          'Unlimited team members',
           'Email support',
         ],
       },
@@ -82,7 +83,7 @@ export const TRACKS = [
         tagline: 'For studios and agencies shipping client apps.',
         cta: { label: 'Buy Business', plan: 'business' },
         lead: 'Everything in Pro, plus',
-        items: ['25 repos', ['White-label client reports', 'launch'], 'Priority support', 'Unlimited team members'],
+        items: ['Pro checks on 25 repos; the free checks stay unlimited', ['White-label client reports', 'launch'], 'Priority support', 'Unlimited team members'],
       },
     ],
   },
@@ -171,7 +172,7 @@ export const FEATURES = [
   {
     group: 'Plan',
     rows: [
-      ['Repos or projects', 'How many codebases the plan covers.', ['Unlimited', '5', '25', '3', '10', '30']],
+      ['Repos or projects', 'The 17 free checks run on as many repos as you like, on every plan, including after you buy. The number is how many repos get the Pro checks (Pro and Business) or are watched for you (Cloud).', ['Unlimited', 'Unlimited, Pro checks on 5', 'Unlimited, Pro checks on 25', '3', '10', '30']],
       ['Team members', 'Who can use it. Self-hosted plans have no seat limit.', ['Unlimited', 'Unlimited', 'Unlimited', '1', '5', '15']],
       ['New checks and updates', 'Every paid plan gets each new check while it is active.', ['Always', 'While active', 'While active', 'Always', 'Always', 'Always']],
     ],
