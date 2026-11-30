@@ -163,7 +163,7 @@ describe('Pro pack', () => {
   it('writes a client report only with a working key', async () => {
     const without = await cli(['.', '--report']);
     assert.equal(without.code, 2);
-    assert.match(without.err, /comes with Solo and Team/);
+    assert.match(without.err, /comes with Pro and Business/);
     assert.equal(existsSync(join(root, 'sigship-report.html')), false);
 
     const withKey = await cli(['.', '--report'], { SIGSHIP_KEY: KEY });
@@ -188,7 +188,7 @@ describe('Pro pack format', () => {
   it('rejects a pattern that is not text', () => assert.throws(bad({ match: { source: 'x' } }), /bad match/));
 });
 
-describe('Solo and Team extras', () => {
+describe('Pro and Business extras', () => {
   it('init --pro adds the commenting check and the nightly check', () => {
     const dir = project({});
     const lines = init(dir, { pro: true });

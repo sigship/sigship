@@ -4,6 +4,7 @@ import { basename, extname, resolve } from 'node:path';
 import { scan, verdict } from '../src/scan.js';
 import { ACCEPT_FILE, addFindings } from '../src/engine.js';
 import { toHtml, toJson, toMarkdown, toPrompt, toSarif, toTerminal } from '../src/report.js';
+import { RULES } from '../src/rules.js';
 import { TOOLS } from '../src/prompts.js';
 import { init } from '../src/init.js';
 import { hasPro, loadPro } from '../src/pro.js';
@@ -21,7 +22,7 @@ Usage
                               With --hook, add a pre-commit hook that blocks a
                               commit that adds a secret (staged files only, fast).
                               With --pro, the check comments on pull requests and
-                              a nightly check runs too (Solo and Team).
+                              a nightly check runs too (Pro and Business).
   npx sigship history [folder]  Find secrets committed in the past, even if a later
                               commit removed them. Reads git log for up to 5,000
                               commits or 50 MB. Prints the commit and file, never
@@ -45,7 +46,8 @@ Options
   --json           Print the result as JSON.
   --markdown       Print the result as Markdown, for pull request comments.
   --sarif          Print the result as SARIF 2.1.0, for GitHub code scanning.
-  --report         Also write sigship-report.html to send to a client (Solo and Team).
+  --report         Also write sigship-report.html to send to a client, with a
+                   pre-launch checklist you can print to PDF (Pro and Business).
   --brand <name>   With --report, put this name on the report instead of SIGSHIP.
   --logo <file>    With --report, put this PNG, JPEG, SVG, GIF or WebP logo on the report.
   --online         Also check for packages with known vulnerabilities. This is the
@@ -72,9 +74,9 @@ Signed in
   can neither slow it down nor fail it. Set SIGSHIP_NO_REPORT=1 to turn it off, or
   run npx sigship logout.
 
-Solo and Team
+Pro and Business
   Set SIGSHIP_KEY to your licence key to add the Pro pack of extra checks.
-  See https://sigship.dev/#pricing
+  See https://sigship.dev/pricing/
 `;
 
 // Options that take a value: --tool cursor or --tool=cursor.
@@ -205,7 +207,7 @@ async function main() {
   const pro = await loadPro(target);
   if (flags.has('--report') && !hasPro(pro)) {
     const reason = pro.message ? `${pro.message.replace(' Ran the free checks.', '')} ` : '';
-    console.error(`${reason}The client report comes with Solo and Team. Set SIGSHIP_KEY to your licence key. See https://sigship.dev/#pricing`);
+    console.error(`${reason}The client report comes with Pro and Business. Set SIGSHIP_KEY to your licence key. See https://sigship.dev/pricing/`);
     process.exitCode = 2;
     return;
   }
@@ -234,7 +236,7 @@ async function main() {
   else console.log(toTerminal(result, options));
 
   if (flags.has('--report')) {
-    writeFileSync('sigship-report.html', toHtml(result, { strict, name: basename(resolve(target)), brand: values['--brand'], logo }));
+    writeFileSync('sigship-report.html', toHtml(result, { strict, name: basename(resolve(target)), brand: values['--brand'], logo, checks: [...RULES, ...pro.rules] }));
     console.error('Wrote sigship-report.html.');
   }
 

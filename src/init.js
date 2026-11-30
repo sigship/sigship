@@ -14,7 +14,7 @@ jobs:
       - run: npx --yes sigship@latest
 `;
 
-// Solo and Team: the same gate, plus a comment on the pull request with what it found.
+// Pro and Business: the same gate, plus a comment on the pull request with what it found.
 const PRO_WORKFLOW = `name: SIGSHIP
 on: [pull_request]
 permissions:
@@ -46,7 +46,7 @@ jobs:
         run: exit 1
 `;
 
-// Solo and Team: a check every night. GitHub emails you when it fails, and Team can add a Slack alert.
+// Pro and Business: a check every night. GitHub emails you when it fails, and a Slack alert when SLACK_WEBHOOK_URL is set.
 const NIGHTLY_WORKFLOW = `name: SIGSHIP nightly
 on:
   schedule:

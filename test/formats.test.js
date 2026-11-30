@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { scan, verdict } from '../src/scan.js';
 import { scanFiles } from '../src/engine.js';
 import { toHtml, toJson, toMarkdown, toPrompt, toSarif, toTerminal } from '../src/report.js';
+import { RULES } from '../src/rules.js';
 import { TOOLS, template } from '../src/prompts.js';
 
 // A signed-in machine would report every CLI run these tests make. Keep the tests off the network.
@@ -190,6 +191,17 @@ describe('white-label report', () => {
     assert.match(page, /Prepared by Acme &lt;Studio&gt;\./);
     assert.doesNotMatch(page, /Made with SIGSHIP/);
     assert.match(page, /It does not prove the app is safe/);
+  });
+
+  it('adds a printable pre-launch checklist of every check that ran, marking the ones with a finding', () => {
+    const checks = RULES.map(({ id, title, severity }) => ({ id, title, severity }));
+    const page = toHtml(r, { name: 'Client app', checks });
+    assert.match(page, /<h2>Pre-launch checklist<\/h2>/);
+    assert.equal((page.match(/<tr class="(ok|bad|acc)">/g) || []).length, RULES.length);
+    for (const f of r.findings) assert.match(page, new RegExp(`<code>${f.id}</code>[^<]*</p></td><td>Problem found`));
+    assert.match(page, /Nothing found/);
+    assert.match(page, /@media print/);
+    assert.doesNotMatch(toHtml(r, { name: 'Client app' }), /Pre-launch checklist/);
   });
 
   it('without a brand the page is as before, and a logo that is not a data URI is dropped', () => {

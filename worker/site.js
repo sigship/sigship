@@ -165,24 +165,34 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
 }
 
 // Buying a plan. /buy/pro and /buy/business send the visitor to the checkout page held in the Worker secrets
-// CHECKOUT_PRO and CHECKOUT_BUSINESS, so the page itself names no payment provider. Until the end of launch day
-// (midnight Pacific, 30 Nov 2026), CHECKOUT_PRO_LAUNCH and CHECKOUT_BUSINESS_LAUNCH, the same pages with the launch
+// CHECKOUT_PRO and CHECKOUT_BUSINESS, so the page itself names no payment provider. Until the end of launch week
+// (Sunday 6 December 2026, Pacific), CHECKOUT_PRO_LAUNCH and CHECKOUT_BUSINESS_LAUNCH, the same pages with the launch
 // discount already applied, are used when set. With no page set, the visitor goes to the waitlist for that plan.
+// Each click is counted: one data point in Workers Analytics Engine (BUY_CLICKS) and one log line, holding the plan,
+// which page was used, the visitor's country and the host of the page that sent them. Never the IP address.
 const BUY_PLANS = new Set(['pro', 'business']);
-export const LAUNCH_UNTIL = Date.parse('2026-12-01T08:00:00Z');
-export function buy(pathname, env = {}, { now = Date.now } = {}) {
+export const LAUNCH_UNTIL = Date.parse('2026-12-07T08:00:00Z');
+const refHost = (request) => {
+  try { return new URL(request?.headers?.get('referer') || '').host.slice(0, 100); } catch { return ''; }
+};
+export function buy(pathname, env = {}, { now = Date.now, request } = {}) {
   const plan = pathname.slice('/buy/'.length).replace(/\/$/, '').toLowerCase();
   if (!BUY_PLANS.has(plan)) return new Response('No such plan.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   const key = plan.toUpperCase();
   const launch = now() < LAUNCH_UNTIL ? env[`CHECKOUT_${key}_LAUNCH`] : '';
   const target = launch || env[`CHECKOUT_${key}`] || `/waitlist/?plan=${plan}`;
+  const page = launch ? 'launch' : env[`CHECKOUT_${key}`] ? 'plain' : 'waitlist';
+  const country = String(request?.cf?.country || '').slice(0, 2);
+  const from = refHost(request);
+  try { env.BUY_CLICKS?.writeDataPoint({ indexes: [plan], blobs: [plan, page, country, from], doubles: [1] }); } catch {}
+  if (request) console.log(JSON.stringify({ event: 'buy_click', plan, page, country, from }));
   return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env);
+    if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env, { request });
     if (url.pathname === '/api/waitlist') return waitlist(request, env);
     if (url.pathname === '/api/lookout') return lookout(request, env);
     if (url.pathname.startsWith('/b/')) return badge(url.pathname, env);

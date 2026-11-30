@@ -186,6 +186,16 @@ export function toHtml(result, options = {}) {
   const acceptedRows = accepted(result)
     .map((f) => row(f, `Accepted until ${html(day(f.expires))}.<p>${html(f.reason)}</p>`))
     .join('\n');
+  // The pre-launch checklist: every check that ran, and what it found. Print the page to save it as a PDF.
+  const checks = Array.isArray(options.checks) ? options.checks : [];
+  const found = new Set(result.findings.map((f) => f.id));
+  const kept = new Set(accepted(result).map((f) => f.id));
+  const checklist = checks
+    .map((c) => {
+      const state = found.has(c.id) ? ['bad', 'Problem found'] : kept.has(c.id) ? ['acc', 'Accepted risk'] : ['ok', 'Nothing found'];
+      return `<tr class="${state[0]}"><td>${state[0] === 'ok' ? '&#10003;' : state[0] === 'acc' ? '&#8211;' : '&#10007;'}</td><td>${html(c.title)}<p><code>${html(c.id)}</code> SEV-${Number(c.severity) || 3}</p></td><td>${state[1]}</td></tr>`;
+    })
+    .join('\n');
   const header = brand || logo ? `<div class="brand">${logo ? `<img src="${logo}" alt="${html(brand || 'Logo')}" height="40">` : ''}${brand ? `<span>${html(brand)}</span>` : ''}</div>` : '';
   return `<!doctype html>
 <html lang="en">
@@ -204,6 +214,9 @@ export function toHtml(result, options = {}) {
   td p { margin: 4px 0; color: #475a70; } code { font-size: .9em; }
   .s1 td:first-child { color: #d3241c; } .s2 td:first-child { color: #9a7400; } .s3 td:first-child { color: #475a70; }
   footer { margin-top: 32px; color: #475a70; font-size: .9rem; }
+  .checklist td:first-child { width: 2em; font-weight: 800; } .checklist .ok td:first-child { color: #2e9e5b; } .checklist .bad td:first-child { color: #d3241c; } .checklist .acc td:first-child { color: #9a7400; }
+  .checklist { page-break-before: always; break-before: page; }
+  @media print { body { padding: 0; } .noprint { display: none; } tr { break-inside: avoid; } }
 </style>
 </head>
 <body>
@@ -214,6 +227,7 @@ ${header}
 <p>${sev1} SEV-1, ${sev2} SEV-2, ${sev3} SEV-3. SEV-1 and SEV-2 block launch${options.strict ? ', and so does SEV-3 in strict mode' : ''}.</p>
 ${rows ? `<table><thead><tr><td>Severity</td><td>Problem</td><td>Fix</td></tr></thead><tbody>\n${rows}\n</tbody></table>` : '<p>No problems found.</p>'}
 ${acceptedRows ? `<h2>Accepted risks</h2><p class="meta">Listed in sigship-accept.json. They do not count for the verdict.</p><table><thead><tr><td>Severity</td><td>Problem</td><td>Accepted</td></tr></thead><tbody>\n${acceptedRows}\n</tbody></table>` : ''}
+${checklist ? `<section class="checklist"><h2>Pre-launch checklist</h2><p class="meta">Every check that ran on ${date}, and what it found.<span class="noprint"> To keep a PDF, print this page and choose Save as PDF.</span></p><table><thead><tr><td></td><td>Check</td><td>Result</td></tr></thead><tbody>\n${checklist}\n</tbody></table></section>` : ''}
 <footer>${brand ? `Prepared by ${html(brand)}. ` : 'Made with SIGSHIP by zoof04, https://sigship.dev. '}SIGSHIP uses pattern checks. A GO means these checks found nothing that blocks launch. It does not prove the app is safe.</footer>
 </body>
 </html>

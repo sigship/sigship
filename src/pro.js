@@ -1,4 +1,4 @@
-// Loads the Pro pack for Solo and Team. Without SIGSHIP_KEY this does nothing and makes no network call.
+// Loads the Pro pack for Pro and Business. Without SIGSHIP_KEY this does nothing and makes no network call.
 // With a key it sends the key and a one-way repo fingerprint, never code, file names or findings.
 // It asks the server on every run, so a key that has ended stops working on the next run.
 // A network problem never fails a scan: it falls back to a download less than 3 days old, then to the free checks.

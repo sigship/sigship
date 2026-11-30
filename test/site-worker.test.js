@@ -375,4 +375,20 @@ describe('buy buttons', () => {
     assert.equal(res.headers.get('location'), 'https://pay.example/business');
     assert.equal(await res.text(), '');
   });
+
+  it('counts each click with the plan, page, country and referring host, never the IP address', () => {
+    const points = [];
+    const counted = { ...env, BUY_CLICKS: { writeDataPoint: (p) => points.push(p) } };
+    const request = new Request('https://sigship.dev/buy/pro', { headers: { referer: 'https://www.producthunt.com/posts/sigship', 'cf-connecting-ip': '203.0.113.9' } });
+    request.cf = { country: 'IN' };
+    const log = console.log; const lines = [];
+    console.log = (l) => lines.push(l);
+    try { buy('/buy/pro', counted, { now: onLaunchDay, request }); } finally { console.log = log; }
+    assert.deepEqual(points, [{ indexes: ['pro'], blobs: ['pro', 'launch', 'IN', 'www.producthunt.com'], doubles: [1] }]);
+    assert.deepEqual(JSON.parse(lines[0]), { event: 'buy_click', plan: 'pro', page: 'launch', country: 'IN', from: 'www.producthunt.com' });
+    assert.ok(!JSON.stringify(points).includes('203.0.113.9') && !lines[0].includes('203.0.113.9'));
+    // A broken counter never stops the sale.
+    const broken = { ...env, BUY_CLICKS: { writeDataPoint: () => { throw new Error('down'); } } };
+    assert.equal(buy('/buy/pro', broken, { now: afterLaunch }).headers.get('location'), 'https://pay.example/pro');
+  });
 });

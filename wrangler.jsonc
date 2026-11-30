@@ -3,6 +3,9 @@
   "main": "worker/site.js",
   "compatibility_date": "2026-11-01",
   "routes": [{ "pattern": "sigship.dev", "custom_domain": true }],
+  // Buy-button clicks: counted in Analytics Engine and kept in Workers Logs (see worker/site.js, buy()).
+  "analytics_engine_datasets": [{ "binding": "BUY_CLICKS", "dataset": "sigship_buy_clicks" }],
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

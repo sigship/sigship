@@ -6,7 +6,7 @@ export const PLAN_IDS = ['free', 'pro', 'business', 'solo', 'team', 'agency'];
 
 // Feature status: the label shown on the site, and its colour.
 export const STATUS = {
-  launch: { label: 'At launch', long: 'Built and in use today', c: 'go' },
+  launch: { label: 'Live now', long: 'Built and in use today', c: 'go' },
   jan: { label: 'By January', long: 'Rolling out by January 2027', c: 'amber' },
   feb: { label: 'By February', long: 'Rolling out by February 2027', c: 'amber' },
 };
@@ -40,7 +40,7 @@ export const TRACKS = [
           'Open source under MIT',
           'Community support on GitHub',
           'Self-checked badge for your site',
-          ['Known vulnerable packages, opt-in online check', 'jan'],
+          'Known vulnerable packages, opt-in online check',
         ],
       },
       {
@@ -59,14 +59,14 @@ export const TRACKS = [
           ['Client-ready HTML report', 'launch'],
           ['Pull request comments and nightly checks', 'launch'],
           ['Slack alert when a nightly check fails', 'launch'],
+          ['Secrets in your git history', 'launch'],
+          ['Prompts tuned for Lovable, Cursor, Bolt and more', 'launch'],
+          ['Pre-commit hook and GitHub code scanning', 'launch'],
+          ['Accepted risks file', 'launch'],
+          ['Pre-launch checklist PDF', 'launch'],
           ['Deep Supabase policy check', 'jan'],
           ['Security headers and login rate limits', 'jan'],
           ['Hallucinated and look-alike packages', 'jan'],
-          ['Secrets in your git history', 'jan'],
-          ['Prompts tuned for Lovable, Cursor, Bolt and more', 'jan'],
-          ['Pre-commit hook and GitHub code scanning', 'jan'],
-          ['Accepted risks file', 'jan'],
-          ['Pre-launch checklist PDF', 'jan'],
           ['Deep self-check badge', 'jan'],
           '5 repos, unlimited team members',
           'Email support',
@@ -82,7 +82,7 @@ export const TRACKS = [
         tagline: 'For studios and agencies shipping client apps.',
         cta: { label: 'Buy Business', plan: 'business' },
         lead: 'Everything in Pro, plus',
-        items: ['25 repos', ['White-label client reports', 'jan'], 'Priority support', 'Unlimited team members'],
+        items: ['25 repos', ['White-label client reports', 'launch'], 'Priority support', 'Unlimited team members'],
       },
     ],
   },
@@ -165,6 +165,7 @@ const paid = [false, true, true, true, true, true];
 const cloud = [false, false, false, true, true, true];
 const selfPaid = [false, true, true, false, false, false];
 const selfDec = ['', 'jan', 'jan', 'jan', 'jan', 'jan'];
+const selfLive = ['', 'launch', 'launch', 'jan', 'jan', 'jan']; // built for Pro and Business; Cloud is not open yet
 
 export const FEATURES = [
   {
@@ -180,12 +181,12 @@ export const FEATURES = [
     rows: [
       ['17 core checks', 'Leaked keys, committed .env files, open Supabase tables, unverified Stripe webhooks, AI routes with no spending brake and more.', all],
       ['Pro pack, 7 checks', 'Open Firebase rules, public storage buckets, routes that change data with no auth, Razorpay webhooks, upload limits, open redirects and weak session cookies.', paid, ['', 'launch', 'launch', 'jan', 'jan', 'jan']],
-      ['Known vulnerable packages', 'An opt-in online check: add --online and SIGSHIP sends package names and versions to the OSV advisory database, nothing else. Free for everyone.', all, 'jan'],
+      ['Known vulnerable packages', 'An opt-in online check: add --online and SIGSHIP sends package names and versions to the OSV advisory database, nothing else. Free for everyone.', all],
       ['Deep Supabase policy check', 'Finds policies that exist but do not restrict anything, the service key used in the browser, and email confirmation turned off.', paid, selfDec],
       ['Security headers', 'Content security policy, clickjacking protection and HSTS in your Next.js, Vercel or Netlify config.', paid, selfDec],
       ['Login and signup rate limits', 'Catches auth endpoints anyone can hammer with guesses.', paid, selfDec],
       ['Hallucinated and look-alike packages', 'AI tools sometimes invent package names, and attackers register them. SIGSHIP flags packages that look wrong.', paid, selfDec],
-      ['Secrets in git history', 'Finds keys that were committed once and deleted later. They are still in your history.', paid, selfDec],
+      ['Secrets in git history', 'Finds keys that were committed once and deleted later. They are still in your history.', paid, selfLive],
       ['AI app checks', 'User input pasted into system prompts, and AI output rendered as raw HTML.', paid, selfDec],
       ['More payment webhooks', 'Paddle, Lemon Squeezy and Polar, as well as Stripe and Razorpay.', paid, selfDec],
     ],
@@ -194,7 +195,7 @@ export const FEATURES = [
     group: 'Fix',
     rows: [
       ['Fix prompt for any AI tool', 'Every finding as one prompt you can paste into your AI tool.', all],
-      ['Prompts tuned for your tool', 'Fix prompts written for Lovable, Cursor, Bolt, Claude Code and Replit.', paid, selfDec],
+      ['Prompts tuned for your tool', 'Fix prompts written for Lovable, Cursor, Bolt, Claude Code and Replit.', paid, selfLive],
       ['Draft fix pull requests for simple problems', 'SIGSHIP opens a draft pull request with the fix for three mechanical problems: a CORS wildcard, a secret in logs and a missing lockfile. You review and merge it.', [false, false, false, false, true, true], 'feb'],
       ['Automatic re-check after a fix', 'Push a fix, and SIGSHIP checks again on its own.', cloud, 'jan'],
     ],
@@ -204,8 +205,8 @@ export const FEATURES = [
     rows: [
       ['Terminal, browser dashboard and MCP', 'Run it yourself, click through results in your browser, or give it to your coding agent.', all],
       ['Pull request check', 'A GitHub check that fails when a change brings a serious problem back.', all],
-      ['Pre-commit hook', 'Stops a secret before it is ever committed.', selfPaid, 'jan'],
-      ['GitHub code scanning', 'Findings appear in the Security tab of your GitHub repo.', paid, selfDec],
+      ['Pre-commit hook', 'Stops a secret before it is ever committed.', selfPaid, 'launch'],
+      ['GitHub code scanning', 'Findings appear in the Security tab of your GitHub repo.', paid, selfLive],
       ['Pull request comments and nightly checks', 'Results posted on each pull request, and a check every night.', paid, ['', 'launch', 'launch', 'jan', 'jan', 'jan']],
       ['Connect through GitHub', 'Connect apps from Lovable, Bolt, Replit and v0 through their GitHub sync. Nothing to install.', cloud, 'jan'],
     ],
@@ -224,8 +225,8 @@ export const FEATURES = [
     rows: [
       ['Terminal, JSON and Markdown output', 'For people, scripts and pull request comments.', all],
       ['Client-ready report', 'A clean HTML report to send to a client or investor.', paid, ['', 'launch', 'launch', 'jan', 'jan', 'jan']],
-      ['Pre-launch checklist', 'A one-page checklist showing what was checked before launch. Print it to PDF.', paid, selfDec],
-      ['White-label reports', 'Your logo and name on client reports.', [false, false, true, false, false, true], ['', '', 'jan', '', '', 'feb']],
+      ['Pre-launch checklist', 'A one-page checklist showing what was checked before launch. Print it to PDF.', paid, selfLive],
+      ['White-label reports', 'Your logo and name on client reports.', [false, false, true, false, false, true], ['', '', 'launch', '', '', 'feb']],
       ['Launch readiness score and history', 'A score from 0 to 100 with a published formula, and a graph of your app getting safer.', cloud, 'jan'],
       ['Badge for your site', 'Comes with the plan, never sold alone. Each badge has its own ID and links to its record on sigship.dev. It never claims your app is certified.', ['Self-checked', 'Deep self-check', 'Deep self-check', 'Checked daily', 'Live-checked', 'Live-checked'], ['', 'jan', 'jan', 'jan', 'feb', 'feb']],
     ],
@@ -233,7 +234,7 @@ export const FEATURES = [
   {
     group: 'Team and control',
     rows: [
-      ['Accepted risks file', 'Mark a finding as known, with a reason and an expiry date, so it stops blocking.', paid, selfDec],
+      ['Accepted risks file', 'Mark a finding as known, with a reason and an expiry date, so it stops blocking.', paid, selfLive],
       ['Alerts', 'Where SIGSHIP tells you when something turns NO-GO.', [false, 'Slack', 'Slack', 'Email', 'Slack, Discord, email', 'All, plus a channel per client'], ['', 'launch', 'launch', 'jan', 'feb', 'feb']],
       ['Roles and activity log', 'Who can do what, and a record of what changed.', [false, false, false, false, true, true], 'feb'],
       ['Sign in with Google or GitHub', 'One click to sign in. No passwords to keep.', cloud, 'jan'],

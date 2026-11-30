@@ -2,6 +2,14 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.5 — 2026-11-30
+
+### Added
+- Pre-launch checklist in the client report. `--report` now ends with every check that ran and what it found (problem found, accepted risk, or nothing found), laid out to print on its own page; print the report and choose Save as PDF to keep it.
+
+### Changed
+- The help text and the client-report message name the plans on sale, Pro and Business, instead of the old Solo and Team names, and link to https://sigship.dev/pricing/.
+
 ## 0.5.4 — 2026-11-30
 
 ### Changed
