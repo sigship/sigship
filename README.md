@@ -251,7 +251,7 @@ Full details: [sigship.dev/privacy](https://sigship.dev/privacy/).
 
 The free tool is open source and stays free. Paid plans come in two kinds:
 
-- **Self-hosted Pro ($149 a year) and Business ($499 a year), on sale now.** A licence key adds the Pro pack of extra checks, the client report with a pre-launch checklist, and for Business white-label reports, all run on your own machine and CI. Your code never leaves. Set `SIGSHIP_KEY` to your key and run `npx sigship`.
+- **Self-hosted Pro ($149 a year) and Business ($499 a year), on sale now.** A licence key adds the Pro pack of 21 extra checks, the client report with a pre-launch checklist, and for Business white-label reports, all run on your own machine and CI. Your code never leaves. Set `SIGSHIP_KEY` to your key and run `npx sigship`.
 - **SIGSHIP Cloud: Solo ($19), Team ($59) and Agency ($149) a month, on the waitlist.** Connect a repo from GitHub, Lovable, Bolt, Replit and other AI tools, and SIGSHIP checks every push, watches your live site and tells you what to fix in plain English.
 
 See every feature, [buy Pro or Business](https://sigship.dev/pricing/), or join the Cloud waitlist.
