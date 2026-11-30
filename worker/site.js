@@ -1,6 +1,7 @@
 // The sigship.dev Worker. It serves the static site, takes waitlist and Lookout sign-ups, and draws badge pictures at /b/<ID>.svg.
 import { ID_RE, OWN_ID, OWN_SITE, badgeSvg } from '../scripts/badge-id.js';
 import { SUPPORT, button, codeBox, details, esc, layout, mime, paragraphs } from './mail.js';
+import { LAUNCH_UNTIL, PH_BADGES, SUPPORT_TOPICS } from './constants.js';
 // Sign-ups are passed on to private addresses held in the Worker secrets WAITLIST_URL and LOOKOUT_API,
 // which never appear in the page. WAITLIST_SECRET is an optional second lock. 'lookout' is the Monday notice.
 const PLANS = new Set(['pro', 'business', 'solo', 'team', 'agency', 'cloud', 'lookout']);
@@ -101,16 +102,6 @@ export async function lookout(request, env, { fetch = globalThis.fetch, now = Da
 // 2. It is also kept as a row through WAITLIST_URL (plan "support"), when that is set.
 // 3. The person gets a branded confirmation with their ticket number, through Resend when RESEND_KEY is set.
 // The answer succeeds when 1 or 2 worked. Otherwise the person is told to email support@sigship.dev directly.
-export const SUPPORT_TOPICS = {
-  bug: 'Something is broken',
-  result: 'Wrong result (false alarm or missed problem)',
-  licence: 'Licence key or Pro checks',
-  billing: 'Payment, invoice or refund',
-  account: 'Cloud account or sign-in',
-  security: 'Security problem in SIGSHIP',
-  idea: 'Idea or a check to add',
-  other: 'Something else',
-};
 const SOURCES = new Set(['site', 'cli', 'ui', 'app', 'mcp', 'email']);
 const TICKET_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ticketId = (random = (n) => crypto.getRandomValues(new Uint8Array(n))) => `SIG-${Array.from(random(6), (b) => TICKET_CHARS[b % TICKET_CHARS.length]).join('')}`;
@@ -215,22 +206,23 @@ export async function badge(pathname, env = {}, { fetch = globalThis.fetch, now 
   return new Response(badgeSvg(id, rec, now()), { headers: { ...headers, 'cache-control': `public, max-age=${RECORD_TTL}` } });
 }
 
-// ---------- Product Hunt badge: fetched here so visitors never load anything from Product Hunt ----------
-// The badge carries a live upvote count. The Worker fetches it at most every few minutes and serves it from
-// sigship.dev. If Product Hunt is down or sends anything but a plain SVG, the saved copy without a count is served,
-// so the page never shows a wrong number.
-const PH_POST = '1308610';
+// ---------- Product Hunt badges: fetched here so visitors never load anything from Product Hunt ----------
+// Three badges, each at /ph/<kind>-<theme>.svg. Featured is the launch and carries a live upvote count; Follow and
+// Review point at the product page, so they keep working after launch day. The Worker fetches each at most every few
+// minutes and serves it from sigship.dev. If Product Hunt is down or sends anything but a plain SVG, the saved copy
+// in /media/ is served instead (for Featured, one without a count), so the page never shows a wrong number.
 const PH_TTL = 300;
 const SVG_HEADERS = { 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff' };
 export const safeSvg = (text) => typeof text === 'string' && text.length < 20000 && /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(text) && !/<script|<foreignObject|\son[a-z]+\s*=|(?:href|src)\s*=\s*["']\s*(?:https?:|\/\/|javascript:|data:)|url\(\s*["']?\s*(?:https?:|\/\/)/i.test(text);
-export async function productHuntBadge(theme, env = {}, { fetch = globalThis.fetch } = {}) {
-  if (theme !== 'light' && theme !== 'dark') return new Response('Not found.', { status: 404 });
+export async function productHuntBadge(theme, env = {}, { fetch = globalThis.fetch, kind = 'featured' } = {}) {
+  const badge = Object.hasOwn(PH_BADGES, kind) ? PH_BADGES[kind] : null;
+  if (!badge || (theme !== 'light' && theme !== 'dark')) return new Response('Not found.', { status: 404 });
   try {
-    const res = await fetch(`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=${PH_POST}&theme=${theme}`, { cf: { cacheTtl: PH_TTL, cacheEverything: true } });
+    const res = await fetch(badge.src(theme), { cf: { cacheTtl: PH_TTL, cacheEverything: true } });
     const text = res.ok ? await res.text() : '';
     if (safeSvg(text)) return new Response(text, { headers: { ...SVG_HEADERS, 'cache-control': `public, max-age=${PH_TTL}` } });
   } catch {}
-  const saved = env.ASSETS ? await env.ASSETS.fetch(new Request(`https://sigship.dev/media/product-hunt-${theme}.svg`)) : null;
+  const saved = env.ASSETS ? await env.ASSETS.fetch(new Request(`https://sigship.dev${badge.saved(theme)}`)) : null;
   return new Response(saved && saved.ok ? await saved.text() : '', { status: saved && saved.ok ? 200 : 502, headers: { ...SVG_HEADERS, 'cache-control': 'public, max-age=60' } });
 }
 
@@ -265,7 +257,6 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
 // Each click is counted: one data point in Workers Analytics Engine (BUY_CLICKS) and one log line, holding the plan,
 // which page was used, the visitor's country and the host of the page that sent them. Never the IP address.
 const BUY_PLANS = new Set(['pro', 'business']);
-export const LAUNCH_UNTIL = Date.parse('2026-12-07T08:00:00Z');
 const refHost = (request) => {
   try { return new URL(request?.headers?.get('referer') || '').host.slice(0, 100); } catch { return ''; }
 };
@@ -291,8 +282,8 @@ export default {
     if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/lookout') return lookout(request, env);
     if (url.pathname.startsWith('/b/')) return badge(url.pathname, env);
-    const ph = url.pathname.match(/^\/ph\/featured-(light|dark)\.svg$/);
-    if (ph) return productHuntBadge(ph[1], env);
+    const ph = url.pathname.match(/^\/ph\/(featured|follow|review)-(light|dark)\.svg$/);
+    if (ph) return productHuntBadge(ph[2], env, { kind: ph[1] });
     if (url.pathname === '/pp/badge.png') return peerPushBadge(env);
     return env.ASSETS.fetch(request);
   },

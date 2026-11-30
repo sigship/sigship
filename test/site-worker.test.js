@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import site, { badge, buy, support, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng, LAUNCH_UNTIL } from '../worker/site.js';
+import site, { badge, buy, support, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng } from '../worker/site.js';
+import { LAUNCH_UNTIL, PH_BADGES } from '../worker/constants.js';
 import { OWN_ID, badgeId } from '../scripts/badge-id.js';
 
 const ENV = { WAITLIST_URL: 'https://script.example/exec', WAITLIST_SECRET: 'test-shared-secret' };
@@ -295,6 +297,66 @@ describe('Product Hunt badge', () => {
   it('is routed at /ph/featured-<theme>.svg', async () => {
     const res = await site.fetch(new Request('https://sigship.dev/ph/featured-blue.svg'), { ASSETS });
     assert.equal(res.status, 404);
+  });
+
+  it('serves the Follow and Review badges from the product page, each with its own saved copy', async () => {
+    const files = { '/media/product-hunt-follow-light.svg': '<svg><text>FOLLOW US ON</text></svg>', '/media/product-hunt-review-dark.svg': '<svg><text>LEAVE A REVIEW ON</text></svg>' };
+    const assets = { fetch: async (req) => { const body = files[new URL(req.url).pathname]; return body ? new Response(body) : new Response('', { status: 404 }); } };
+    let asked = '';
+    const follow = await productHuntBadge('light', { ASSETS: assets }, { kind: 'follow', fetch: async (url) => { asked = url; return new Response(live); } });
+    assert.equal(follow.status, 200);
+    assert.equal(asked, 'https://api.producthunt.com/widgets/embed-image/v1/follow.svg?product_id=1370783&theme=light');
+    assert.equal(await follow.text(), live);
+    await productHuntBadge('dark', { ASSETS: assets }, { kind: 'review', fetch: async (url) => { asked = url; return new Response(live); } });
+    assert.equal(asked, 'https://api.producthunt.com/widgets/embed-image/v1/product_review.svg?product_id=1370783&theme=dark');
+    // Product Hunt down: each badge falls back to its own saved copy, never to another badge's.
+    const down = async () => { throw new Error('down'); };
+    assert.equal(await (await productHuntBadge('light', { ASSETS: assets }, { kind: 'follow', fetch: down })).text(), files['/media/product-hunt-follow-light.svg']);
+    assert.equal(await (await productHuntBadge('dark', { ASSETS: assets }, { kind: 'review', fetch: down })).text(), files['/media/product-hunt-review-dark.svg']);
+    assert.equal((await productHuntBadge('light', { ASSETS: assets }, { kind: 'nope', fetch: async () => new Response(live) })).status, 404);
+  });
+
+  it('routes /ph/follow-<theme>.svg and /ph/review-<theme>.svg, and nothing else under /ph/', async () => {
+    const original = globalThis.fetch;
+    const asked = [];
+    globalThis.fetch = async (url) => { asked.push(String(url)); return new Response(live); };
+    try {
+      for (const [path, want] of [['/ph/follow-dark.svg', 'follow.svg?product_id=1370783&theme=dark'], ['/ph/review-light.svg', 'product_review.svg?product_id=1370783&theme=light'], ['/ph/featured-light.svg', 'featured.svg?post_id=1308610&theme=light']]) {
+        const res = await site.fetch(new Request(`https://sigship.dev${path}`), { ASSETS });
+        assert.equal(res.status, 200, path);
+        assert.match(res.headers.get('content-type'), /image\/svg\+xml/);
+        assert.ok(asked.at(-1).endsWith(want), `${path} asked ${asked.at(-1)}`);
+      }
+      const before = asked.length;
+      assert.equal((await site.fetch(new Request('https://sigship.dev/ph/upvote-dark.svg'), { ASSETS })).status, 404);
+      assert.equal(asked.length, before, 'an unknown badge never reaches Product Hunt');
+    } finally { globalThis.fetch = original; }
+  });
+
+  it('has a safe saved copy in site/media for every badge and theme', () => {
+    for (const kind of Object.keys(PH_BADGES)) {
+      for (const theme of ['light', 'dark']) {
+        const file = PH_BADGES[kind].saved(theme);
+        const text = readFileSync(new URL(`../site${file}`, import.meta.url), 'utf8');
+        assert.ok(safeSvg(text), `${file} is a plain SVG`);
+        assert.match(text, /width="250" height="54"/, `${file} keeps the badge size`);
+      }
+    }
+  });
+
+  it('puts Follow and Review next to Featured in the hero and the footer, linked to the product page', () => {
+    const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    const hero = home.match(/<div class="hero-ph">([\s\S]*?)<\/div>/)[1];
+    const foot = home.match(/<div class="foot-launch">([\s\S]*?)<\/div>/)[1];
+    for (const block of [hero, foot]) {
+      const order = ['/ph/featured-dark.svg', '/ph/follow-dark.svg', '/ph/review-dark.svg'].map((src) => block.indexOf(src));
+      assert.ok(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], 'Featured, then Follow, then Review');
+      assert.ok(block.includes('href="https://www.producthunt.com/products/sigship?embed=true&amp;utm_source=badge-follow&amp;utm_medium=badge&amp;utm_campaign=badge-sigship"'));
+      assert.ok(block.includes('href="https://www.producthunt.com/products/sigship/reviews/new?utm_source=badge-product_review&amp;utm_medium=badge&amp;utm_campaign=badge-sigship"'));
+      for (const theme of ['light', 'dark']) assert.ok(block.includes(`/ph/review-${theme}.svg`) && block.includes(`/ph/follow-${theme}.svg`));
+    }
+    // Every page has the footer row.
+    assert.ok(readFileSync(new URL('../site/pricing/index.html', import.meta.url), 'utf8').includes('/ph/follow-light.svg'));
   });
 });
 

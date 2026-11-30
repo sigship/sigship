@@ -64,7 +64,13 @@ const splitH = (text, tag = 'h2', cls = 'display h2') => `<${tag} class="${cls} 
 // Product Hunt: the badge is served by our own Worker (/ph/…), so visitors load nothing from Product Hunt.
 const PH_URL = 'https://www.producthunt.com/products/sigship?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-sigship';
 const PH_LAUNCH = { start: '2026-11-30T08:00:00Z', end: '2026-12-01T08:00:00Z' }; // midnight to midnight Pacific, launch day (moved up from 1 Dec)
-const phBadge = (cls = '', lazy = true) => `<a class="ph-badge ${cls}" href="${esc(PH_URL)}" target="_blank" rel="noopener" title="SIGSHIP on Product Hunt">${['dark', 'light'].map((t) => `<img class="on-${t}" src="/ph/featured-${t}.svg" width="250" height="54" alt="SIGSHIP on Product Hunt"${lazy ? ' loading="lazy"' : ''} decoding="async">`).join('')}</a>`;
+// Follow and Review point at the product page, so they keep working after launch day. Same pattern: /ph/<kind>-<theme>.svg.
+const PH_FOLLOW_URL = 'https://www.producthunt.com/products/sigship?embed=true&utm_source=badge-follow&utm_medium=badge&utm_campaign=badge-sigship';
+const PH_REVIEW_URL = 'https://www.producthunt.com/products/sigship/reviews/new?utm_source=badge-product_review&utm_medium=badge&utm_campaign=badge-sigship';
+const phLink = (kind, href, label) => (cls = '', lazy = true) => `<a class="ph-badge ${cls}" href="${esc(href)}" target="_blank" rel="noopener" title="${label}">${['dark', 'light'].map((t) => `<img class="on-${t}" src="/ph/${kind}-${t}.svg" width="250" height="54" alt="${label}"${lazy ? ' loading="lazy"' : ''} decoding="async">`).join('')}</a>`;
+const phBadge = phLink('featured', PH_URL, 'SIGSHIP on Product Hunt');
+const phFollowBadge = phLink('follow', PH_FOLLOW_URL, 'Follow SIGSHIP on Product Hunt');
+const phReviewBadge = phLink('review', PH_REVIEW_URL, 'Review SIGSHIP on Product Hunt');
 // PeerPush: the badge is served by our own Worker (/pp/…) too. PeerPush redraws it as the launch goes on.
 const PP_URL = 'https://peerpush.com/p/sigship';
 const ppBadge = (cls = '', lazy = true) => `<a class="pp-badge ${cls}" href="${esc(PP_URL)}" target="_blank" rel="noopener" title="SIGSHIP on PeerPush"><img src="/pp/badge.png" width="230" height="65" alt="SIGSHIP on PeerPush"${lazy ? ' loading="lazy"' : ''} decoding="async"></a>`;
@@ -84,7 +90,7 @@ const MAKERHUNT_URL = 'https://www.makerhunt.space/projects/sigship?ref=featured
 const makerHuntBadge = () => `<a class="launch-badge" href="${esc(MAKERHUNT_URL)}" target="_blank" rel="noopener" title="SIGSHIP on MakerHunt">${['dark', 'light'].map((t) => `<img class="on-${t}" src="/media/makerhunt-${t}.svg" width="126" height="40" alt="Featured on MakerHunt" loading="lazy" decoding="async">`).join('')}</a>`;
 const PROGRAMMERNEEDS_URL = 'https://programmerneeds.com/tools/sigship?utm_source=maker-site&utm_medium=badge&utm_campaign=sigship';
 const programmerNeedsBadge = () => `<a class="launch-badge" href="${esc(PROGRAMMERNEEDS_URL)}" target="_blank" rel="noopener" title="SIGSHIP on ProgrammerNeeds"><img src="/media/programmerneeds.svg" width="220" height="54" alt="Find SIGSHIP on ProgrammerNeeds" loading="lazy" decoding="async"></a>`;
-const launchRow = () => `<div class="foot-launch">${startupFameBadge()}${phBadge('launch-badge')}${ppBadge('launch-badge')}${liftoffBadge()}${uneedBadge()}${makerHuntBadge()}${programmerNeedsBadge()}${vibeKingLink()}</div>`;
+const launchRow = () => `<div class="foot-launch">${startupFameBadge()}${phBadge('launch-badge')}${phFollowBadge('launch-badge')}${phReviewBadge('launch-badge')}${ppBadge('launch-badge')}${liftoffBadge()}${uneedBadge()}${makerHuntBadge()}${programmerNeedsBadge()}${vibeKingLink()}</div>`;
 const phStrip = () => `<section class="ph-strip" data-ph-launch data-start="${PH_LAUNCH.start}" data-end="${PH_LAUNCH.end}" aria-label="SIGSHIP on Product Hunt"><div class="ph-in">
 <svg class="ph-mark" width="34" height="34" viewBox="0 0 31 31" aria-hidden="true"><circle cx="15.5" cy="15.5" r="15.5" fill="#FF6154"/><path fill="#fff" d="M17.43 15.96h-4.34v-4.65h4.34a2.3 2.3 0 0 1 0 4.65m0-7.75h-7.4v15.5h3.06v-4.65h4.34a5.4 5.4 0 0 0 0-10.85"/></svg>
 <p class="ph-msg"><b data-ph-title>Find SIGSHIP on Product Hunt</b><span data-ph-sub>Upvotes and questions help other makers find a free launch check.</span></p>
@@ -299,7 +305,7 @@ const home = () => `<section class="hero"><div class="grid-bg"></div><div class=
   <p class="lede hero-lede">${T('Made your app with Lovable, Cursor or Bolt? SIGSHIP spots the mistakes hackers look for, explains them like a friend, and gives you a fix to paste back into your AI.', `${RULES.length} deterministic checks for AI-generated code. Runs offline, zero deps, exit 0 only on GO — a real ‘definition of done’ for your coding agent.`)}</p>
   <div class="hero-acts"><a class="btn btn-primary btn-lg" href="${CHECK}">Check my app — free</a>${copyPill()}${ON_SALE ? '<a class="btn btn-ghost btn-lg" href="/pricing/">See plans</a>' : ''}</div>
   <p class="fine">No sign-up · Nothing uploaded · Your code never leaves your computer</p>
-  <div class="hero-ph">${phBadge('', false)}${ppBadge('', false)}</div>
+  <div class="hero-ph">${phBadge('', false)}${phFollowBadge('', false)}${phReviewBadge('', false)}${ppBadge('', false)}</div>
   <div class="window-wrap"><div class="app-window" role="img" aria-label="Demo: a launch check on a small app finds three problems, each gets fixed, and the verdict turns to Ready.">
     <div class="win-bar"><i></i><i></i><i></i><span>demo-app · launch check · real findings from sigship ${VERSION}</span></div>
     <div class="win-body">
