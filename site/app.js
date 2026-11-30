@@ -349,6 +349,39 @@
   const want = new URLSearchParams(location.search).get('plan');
   if (want) { const r = $(`.plan-pick input[value="${CSS.escape(want)}"]`); if (r) r.checked = true; }
 
+  // ---------- Support form: /api/support. The CLI and the dashboard fill topic, source, version, os and node. ----------
+  for (const form of $$('form[data-support]')) {
+    const q = new URLSearchParams(location.search);
+    const set = (name, value) => { const el = form.elements[name]; if (el && value) el.value = String(value).slice(0, 200); };
+    set('started', Date.now());
+    set('page', q.get('page') || document.referrer || location.href);
+    for (const k of ['topic', 'source', 'version', 'os', 'node']) set(k, q.get(k));
+    const okBox = form.nextElementSibling;
+    const showTicket = (t) => { const el = okBox && $('[data-ticket]', okBox); if (el && /^SIG-[A-Z0-9]{6}$/.test(t || '')) el.textContent = t; };
+    if (q.get('report') === 'ok' && okBox) { form.hidden = true; okBox.hidden = false; showTicket(q.get('ticket')); }
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('.wl-err', form);
+      const bad = $$('input, textarea, select', form).find((i) => !i.checkValidity());
+      if (bad) { if (err) { err.hidden = false; err.textContent = bad.type === 'email' ? 'Enter an email address, like you@example.com, so we can reply.' : bad.tagName === 'TEXTAREA' ? 'Tell us a little more: what happened, and what you expected.' : 'Please fill in this field.'; } bad.focus(); return; }
+      const btn = $('button[type="submit"]', form);
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        const res = await fetch(form.action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) throw new Error(data.error || 'We could not send that. Please email support@sigship.dev.');
+        form.hidden = true;
+        if (okBox) { showTicket(data.ticket); okBox.hidden = false; okBox.focus?.(); }
+        say('Report sent' + (data.ticket ? ', ticket ' + data.ticket : '') + '.');
+      } catch (ex) {
+        if (err) { err.hidden = false; err.textContent = ex.message || 'Please try again.'; }
+        btn.disabled = false;
+        btn.textContent = 'Send report';
+      }
+    });
+  }
+
   // ---------- Waitlist forms: /api/waitlist, same Worker as before ----------
   for (const form of $$('form[data-waitlist]')) {
     const started = $('input[name="started"]', form);

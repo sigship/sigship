@@ -884,3 +884,10 @@ html.light .ph-badge .on-light { display: block; }
 .ph-btn:hover { background: #ff4a3b; color: #fff; }
 .ph-strip.is-live .ph-in { border-color: #FF6154; box-shadow: 0 0 0 4px color-mix(in oklab, #FF6154 18%, transparent); }
 @media (max-width: 600px) { .ph-in { padding: 16px; } .ph-btn { width: 100%; justify-content: center; } }
+
+/* Support form: the select and the message box match the waitlist fields. */
+.wl-field select, .wl-field textarea { padding: 12px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); color: var(--foreground); font: inherit; outline: none; }
+.wl-field select { min-height: 48px; }
+.wl-field textarea { min-height: 160px; resize: vertical; line-height: 1.5; }
+.wl-field select:focus, .wl-field textarea:focus { border-color: color-mix(in oklab, var(--sky) 60%, transparent); }
+.wl-field select:focus-visible, .wl-field textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

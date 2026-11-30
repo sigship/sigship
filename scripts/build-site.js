@@ -127,7 +127,7 @@ const header = () => `<header class="top">
 const FOOT_COLS = [
   ['Product', [['/checks/', '17 checks'], ['/cloud/', 'Cloud'], ['/badge/', 'Verified badge'], ['/lookout/', 'Lookout'], ['/pricing/', 'Pricing'], ['/waitlist/', 'Waitlist']]],
   ['Developers', [['/docs/', 'Docs'], ['/agents/', 'AI agents'], ['/api/', 'API'], ['/changelog/', 'Changelog'], ['/releases/', 'Releases']]],
-  ['Company', [['/resources/', 'Resources'], ['/guides/', 'Guides'], ['/score/', 'Readiness score'], ['/accuracy/', 'Accuracy'], ['/incident-rule/', 'Incident rule'], ['/roadmap/', 'Roadmap'], ['/open-source/', 'Open source'], ['/community/', 'Community'], ['/brand/', 'Brand'], ['/privacy/', 'Privacy'], ['/terms/', 'Terms']]],
+  ['Company', [['/support/', 'Help and support'], ['/resources/', 'Resources'], ['/guides/', 'Guides'], ['/score/', 'Readiness score'], ['/accuracy/', 'Accuracy'], ['/incident-rule/', 'Incident rule'], ['/roadmap/', 'Roadmap'], ['/open-source/', 'Open source'], ['/community/', 'Community'], ['/brand/', 'Brand'], ['/privacy/', 'Privacy'], ['/terms/', 'Terms']]],
 ];
 const footer = () => `<footer class="foot">
 <div class="foot-grid">
@@ -136,7 +136,7 @@ const footer = () => `<footer class="foot">
 </div>
 ${launchRow()}
 <div class="word" aria-hidden="true">SIGSHIP</div>
-<div class="legal"><span>© 2026 SIGSHIP by Zoof04 Inc. · MIT licensed · <a href="mailto:support@sigship.dev">support@sigship.dev</a></span><span>A GO means our checks found nothing blocking launch. It does not prove the app is safe.</span></div>
+<div class="legal"><span>© 2026 SIGSHIP by Zoof04 Inc. · MIT licensed · <a href="/support/">Report a problem</a> · <a href="mailto:support@sigship.dev">support@sigship.dev</a></span><span>A GO means our checks found nothing blocking launch. It does not prove the app is safe.</span></div>
 </footer>`;
 // Before first paint: theme, voice, whether the announcement strip shows, and whether the loader shows (once per tab).
 const STRIP_UNTIL = '2026-12-07T08:00:00Z';
@@ -526,6 +526,35 @@ write('pricing', page({
 
 // ---------- Waitlist ----------
 const WL_PLANS = [...(ON_SALE ? [] : [['pro', 'Pro', byId.pro.price + ' a year', 'self-hosted'], ['business', 'Business', byId.business.price + ' a year', 'self-hosted']]), ['solo', 'Solo', byId.solo.price + ' a month', 'cloud'], ['team', 'Team', byId.team.price + ' a month', 'cloud'], ['agency', 'Agency', byId.agency.price + ' a month', 'cloud']];
+// Help and support: quick answers, the report form (worker/site.js, support()) and the addresses that reach a person.
+// The CLI opens this page with ?topic=&source=cli&version=&os=&node= filled in by npx sigship report.
+const SUPPORT_TOPIC_OPTIONS = [['bug', 'Something is broken'], ['result', 'Wrong result (false alarm or missed problem)'], ['licence', 'Licence key or Pro checks'], ['billing', 'Payment, invoice or refund'], ['account', 'Cloud account or sign-in'], ['security', 'Security problem in SIGSHIP'], ['idea', 'Idea or a check to add'], ['other', 'Something else']];
+const HELP_ANSWERS = [
+  ['I paid but I cannot find my licence key', 'The key is in your order confirmation email and in the customer portal linked from it. Check spam for an email from SIGSHIP by zoof04. Still nothing after 10 minutes? Send the form below with the topic "Licence key" and the email you paid with.'],
+  ['How do I use my key?', 'Run <code>SIGSHIP_KEY=your-key npx sigship</code> in your project. The Pro checks download and run on your machine; your code is never uploaded. In CI, store the key as a secret named SIGSHIP_KEY.'],
+  ['Cancel, refund or a copy of my invoice', 'Cancel any time from the link in your receipt email; the plan keeps working to the end of the year you paid for. Ask within 14 days of your first payment for a full refund: write to <a href="mailto:billing@sigship.dev">billing@sigship.dev</a> or use the form.'],
+  ['SIGSHIP flagged safe code, or missed a real problem', 'Choose "Wrong result" below and paste the smallest example you can share, or open a <a href="https://github.com/sigship/sigship/issues/new?template=false-positive.yml" target="_blank" rel="noopener">false-alarm issue on GitHub</a>. Each one becomes a test case.'],
+  ['I found a security problem in SIGSHIP itself', 'Please tell us privately: <a href="mailto:security@sigship.dev">security@sigship.dev</a>, or the form with the topic "Security problem". Do not open a public issue. See <a href="https://github.com/sigship/sigship/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.'],
+];
+write('support', page({
+  title: 'Help and support — SIGSHIP', description: 'Report a problem, get help with your SIGSHIP licence key, a payment or a wrong result. A person reads every message and aims to reply within one working day.', path: '/support/',
+  body: pageHero({ eyebrow: 'Help and support', color: 'sky', title: 'Tell us. A person reads every message.', sub: 'Report a bug or a wrong result, ask about your licence key or a payment, or send an idea. We aim to reply within one working day, and you get a ticket number straight away.' })
+    + section(`<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${HELP_ANSWERS.map(([q, a]) => `<div class="card" style="padding:22px"><h3 style="margin:0 0 8px;font-size:1.05rem">${esc(q)}</h3><p class="muted" style="margin:0">${a}</p></div>`).join('')}<div class="card" style="padding:22px"><h3 style="margin:0 0 8px;font-size:1.05rem">Email a person</h3><p class="muted" style="margin:0">Help: <a href="mailto:support@sigship.dev">support@sigship.dev</a><br>Payments and refunds: <a href="mailto:billing@sigship.dev">billing@sigship.dev</a><br>Security: <a href="mailto:security@sigship.dev">security@sigship.dev</a><br>Questions in the open: <a href="${DISCORD}" target="_blank" rel="noopener">Discord</a> and <a href="${GH}/issues" target="_blank" rel="noopener">GitHub issues</a></p></div></div>`, 'sec-tight')
+    + section(`<h2 id="report" style="margin:0 0 16px">Report a problem</h2><form class="card wl-page" method="post" action="/api/support" data-support novalidate>
+<div class="wl-fields">
+<div class="wl-field wide"><label class="wl-label" for="sp-topic">What is it about?</label><select id="sp-topic" name="topic" required>${SUPPORT_TOPIC_OPTIONS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></div>
+<div class="wl-field"><label class="wl-label" for="sp-name">Your name <span class="wl-hint">Optional.</span></label><input id="sp-name" type="text" name="name" autocomplete="name" maxlength="80"></div>
+<div class="wl-field"><label class="wl-label" for="sp-email">Your email <span class="wl-hint">We reply here.</span></label><input id="sp-email" type="email" name="email" placeholder="you@startup.com" autocomplete="email" inputmode="email" required></div>
+<div class="wl-field wide"><label class="wl-label" for="sp-message">What happened? <span class="wl-hint">What you did, what you expected, and what you saw. For a wrong result, paste the smallest code that shows it. Never paste a full licence key, a password or a secret.</span></label><textarea id="sp-message" name="message" rows="7" minlength="10" maxlength="5000" required></textarea></div>
+</div>
+<input type="hidden" name="source" value="site"><input type="hidden" name="page" value=""><input type="hidden" name="version" value=""><input type="hidden" name="os" value=""><input type="hidden" name="node" value="">
+<input type="hidden" name="started" value=""><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="wl-form" style="max-width:none;margin-top:16px"><button class="btn btn-primary" type="submit">Send report</button></div>
+<p class="wl-err" hidden></p>
+<p class="muted" style="margin-top:16px;font-size:.85rem">We use what you send only to answer you. <a href="/privacy/" style="text-decoration:underline">Privacy</a>.</p>
+</form><div class="wl-ok card" hidden tabindex="-1" data-support-ok>Got it. Your ticket is <b data-ticket>on its way</b>. We aim to reply within one working day; if you gave an email, a confirmation is on its way too.</div>`, 'sec-tight'),
+}));
+
 write('waitlist', page({
   title: 'Join the waitlist — SIGSHIP', description: 'Pro and Business are on sale today. SIGSHIP Cloud is next: join the waitlist and we email you the day it opens, with 50% off your first year for everyone on the list by 30 November.', path: '/waitlist/',
   body: pageHero({ eyebrow: 'Waitlist · Cloud', color: 'amber', title: 'Pro and Business are open. Cloud is next.', sub: `The free check is live today: <code>npx sigship</code>, or <a href="/check/" style="text-decoration:underline">check in your browser</a>. <b>Pro and Business are on sale now</b>: <a href="/pricing/" style="text-decoration:underline">see plans</a>. ${LAUNCH_OFFER ? `${LAUNCH_OFFER} ` : ''}Everyone on the list by 30 November gets 50% off their first year: at checkout today, or as a code by email. Cloud (Solo, Team and Agency) is not open yet: join the list and we email you the day it opens. No spam, and you can leave any time.` })

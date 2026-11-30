@@ -4,7 +4,7 @@ SIGSHIP is a security tool, so we take problems in SIGSHIP itself seriously.
 
 ## Reporting a vulnerability
 
-Please **don't open a public issue**. Email **support@sigship.dev** with:
+Please **don't open a public issue**. Email **security@sigship.dev** (or support@sigship.dev) with:
 
 - what you found and how to reproduce it,
 - the SIGSHIP version (`npx sigship --version`) and your operating system,

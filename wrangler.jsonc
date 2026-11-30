@@ -6,6 +6,10 @@
   // Buy-button clicks: counted in Analytics Engine and kept in Workers Logs (see worker/site.js, buy()).
   "analytics_engine_datasets": [{ "binding": "BUY_CLICKS", "dataset": "sigship_buy_clicks" }],
   "observability": { "enabled": true },
+  // Support reports (worker/site.js, support()): emailed to the inbox in the secret SUPPORT_INBOX, a verified
+  // Email Routing destination, and limited to 5 a minute per address.
+  "send_email": [{ "name": "SUPPORT_MAIL" }],
+  "ratelimits": [{ "name": "SUPPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

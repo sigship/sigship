@@ -2,6 +2,12 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.5.6 — 2026-11-30
+
+### Added
+- `npx sigship report [topic]` opens the new help page at https://sigship.dev/support/ with the topic, the SIGSHIP version, your system and your Node.js version filled in. Nothing about your code is sent. Topics: bug, result (a false alarm or a missed problem), licence, billing.
+- The dashboard (`npx sigship ui`) says how to report a problem. It still loads nothing from outside your machine.
+
 ## 0.5.5 — 2026-11-30
 
 ### Added

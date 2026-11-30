@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import site, { badge, buy, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng, LAUNCH_UNTIL } from '../worker/site.js';
+import site, { badge, buy, support, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng, LAUNCH_UNTIL } from '../worker/site.js';
 import { OWN_ID, badgeId } from '../scripts/badge-id.js';
 
 const ENV = { WAITLIST_URL: 'https://script.example/exec', WAITLIST_SECRET: 'test-shared-secret' };
@@ -390,5 +390,62 @@ describe('buy buttons', () => {
     // A broken counter never stops the sale.
     const broken = { ...env, BUY_CLICKS: { writeDataPoint: () => { throw new Error('down'); } } };
     assert.equal(buy('/buy/pro', broken, { now: afterLaunch }).headers.get('location'), 'https://pay.example/pro');
+  });
+});
+
+describe('support reports', () => {
+  const form = (body, headers = {}) => new Request('https://sigship.dev/api/support', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.7', ...headers }, body: JSON.stringify({ started: 0, ...body }) });
+  const good = { topic: 'licence', name: 'Asha <Rao>', email: 'Asha@Example.com', message: 'I paid for Pro but the key\nnever arrived.', source: 'cli', version: '0.5.6', os: 'darwin arm64', node: 'v22.0.0' };
+  class FakeMessage { constructor(from, to, raw) { Object.assign(this, { from, to, raw }); } }
+  const rand = () => new Uint8Array([0, 1, 2, 3, 4, 5]);
+
+  it('emails the inbox with Reply-To set to the person, stores a row, and answers with a ticket', async () => {
+    const sent = []; const calls = [];
+    const env = { SUPPORT_MAIL: { send: async (m) => sent.push(m) }, SUPPORT_INBOX: 'inbox@example.com', WAITLIST_URL: 'https://store.example/x', RESEND_KEY: 'rk' };
+    const fetch = async (url, init) => { calls.push([url, JSON.parse(init.body)]); return new Response(JSON.stringify({ ok: true }), { status: 200 }); };
+    const res = await support(form(good), env, { fetch, now: () => 10_000, EmailMessage: FakeMessage, random: rand });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, ticket: 'SIG-ABCDEF' });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'inbox@example.com');
+    assert.match(sent[0].raw, /^Reply-To: <asha@example.com>$/m);
+    assert.match(sent[0].raw, /^Subject: \[SIG-ABCDEF\] Licence key or Pro checks: I paid for Pro/m);
+    const html = Buffer.from(sent[0].raw.split('Content-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString();
+    assert.match(html, /Asha Rao &lt;asha@example.com&gt;/);
+    assert.doesNotMatch(html, /<Rao>/);
+    const row = calls.find(([u]) => u === 'https://store.example/x')[1];
+    assert.equal(row.plan, 'support');
+    assert.match(row.building, /^SIG-ABCDEF licence: I paid/);
+    const ack = calls.find(([u]) => u === 'https://api.resend.com/emails')[1];
+    assert.deepEqual(ack.to, ['asha@example.com']);
+    assert.match(ack.subject, /SIG-ABCDEF/);
+    assert.match(ack.html, /Your ticket/);
+  });
+
+  it('says so, and points to the email address, when nothing could deliver it', async () => {
+    const env = { SUPPORT_MAIL: { send: async () => { throw new Error('not verified'); } }, SUPPORT_INBOX: 'inbox@example.com' };
+    const log = console.log; console.log = () => {};
+    try {
+      const res = await support(form(good), env, { now: () => 10_000, EmailMessage: FakeMessage, random: rand });
+      assert.equal(res.status, 502);
+      assert.match((await res.json()).error, /support@sigship.dev/);
+    } finally { console.log = log; }
+  });
+
+  it('asks for more words, refuses a bad email, keeps bots out quietly and honours the rate limit', async () => {
+    const env = { SUPPORT_MAIL: { send: async () => { throw new Error('should not send'); } }, SUPPORT_INBOX: 'x@example.com' };
+    assert.equal((await support(form({ ...good, message: 'short' }), env, { now: () => 10_000 })).status, 400);
+    assert.equal((await support(form({ ...good, email: 'nope' }), env, { now: () => 10_000 })).status, 400);
+    assert.equal((await support(form({ ...good, website: 'spam' }), env, { now: () => 10_000 })).status, 200);
+    const limited = { ...env, SUPPORT_LIMIT: { limit: async () => ({ success: false }) } };
+    assert.equal((await support(form(good), limited, { now: () => 10_000 })).status, 429);
+  });
+
+  it('reportUrl fills the topic and context, never anything from the project', async () => {
+    const { reportUrl } = await import('../src/support.js');
+    const url = new URL(reportUrl({ topic: 'false-positive', version: '0.5.6', os: 'linux x64', node: 'v22' }));
+    assert.equal(url.origin + url.pathname, 'https://sigship.dev/support/');
+    assert.deepEqual(Object.fromEntries(url.searchParams), { topic: 'result', source: 'cli', version: '0.5.6', os: 'linux x64', node: 'v22' });
+    assert.equal(new URL(reportUrl({ topic: 'weird' })).searchParams.get('topic'), 'bug');
   });
 });

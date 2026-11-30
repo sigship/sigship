@@ -1,6 +1,6 @@
 {
-  "tool": "sigship 0.5.5",
-  "version": "0.5.5",
+  "tool": "sigship 0.5.6",
+  "version": "0.5.6",
   "node": ">=22",
   "capturedAt": "2026-11-30",
   "rules": {
@@ -16,9 +16,9 @@
     "verdict": "NO-GO",
     "filesRead": 6,
     "checksRun": 17,
-    "scanMs": 36,
+    "scanMs": 33,
     "textScanMs": 35,
-    "wallMs": 81,
+    "wallMs": 75,
     "counts": {
       "sev1": 2,
       "sev2": 1,
@@ -75,9 +75,9 @@
     "verdict": "GO",
     "filesRead": 6,
     "checksRun": 17,
-    "scanMs": 27,
-    "textScanMs": 28,
-    "wallMs": 74,
+    "scanMs": 23,
+    "textScanMs": 29,
+    "wallMs": 68,
     "counts": {
       "sev1": 0,
       "sev2": 0,
@@ -95,7 +95,7 @@
         "fix": "Add one test for each money path: sign up, log in, and pay. Run them on every pull request."
       }
     ],
-    "text": "\nSIGSHIP read 6 files in 28 ms, ran 17 checks\n\nPostmortem, written before the outage. Worst first.\n\nSEV-3  Nothing checks that a change did not break login\n       package.json:1  The test script runs a test runner, but there are no test files.\n       A small fix goes live on Friday and signup is broken until Monday.\n\nGO  0 SEV-1, 0 SEV-2, 1 SEV-3. Exit 0.\nThis means these checks found nothing that blocks launch. It does not prove the app is safe.\nShow it with: npx sigship badge <site>\n\n",
+    "text": "\nSIGSHIP read 6 files in 29 ms, ran 17 checks\n\nPostmortem, written before the outage. Worst first.\n\nSEV-3  Nothing checks that a change did not break login\n       package.json:1  The test script runs a test runner, but there are no test files.\n       A small fix goes live on Friday and signup is broken until Monday.\n\nGO  0 SEV-1, 0 SEV-2, 1 SEV-3. Exit 0.\nThis means these checks found nothing that blocks launch. It does not prove the app is safe.\nShow it with: npx sigship badge <site>\n\n",
     "prompt": "SIGSHIP found nothing blocking. Nothing to fix.\n"
   }
 }

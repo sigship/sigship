@@ -1,5 +1,6 @@
 // The sigship.dev Worker. It serves the static site, takes waitlist and Lookout sign-ups, and draws badge pictures at /b/<ID>.svg.
 import { ID_RE, OWN_ID, OWN_SITE, badgeSvg } from '../scripts/badge-id.js';
+import { SUPPORT, button, codeBox, details, esc, layout, mime, paragraphs } from './mail.js';
 // Sign-ups are passed on to private addresses held in the Worker secrets WAITLIST_URL and LOOKOUT_API,
 // which never appear in the page. WAITLIST_SECRET is an optional second lock. 'lookout' is the Monday notice.
 const PLANS = new Set(['pro', 'business', 'solo', 'team', 'agency', 'cloud', 'lookout']);
@@ -92,6 +93,99 @@ export async function lookout(request, env, { fetch = globalThis.fetch, now = Da
   if (!env.WAITLIST_URL) return reply(503, false, 'The list is not open yet. Email support@sigship.dev and we will add you.');
   const row = { email: cell(email), name: '', plan: 'lookout', tool: '', country, at: new Date(now()).toISOString() };
   return (await store(row, env, fetch)) ? reply(200, true) : reply(502, false, SORRY);
+}
+
+// Help and problem reports from /support/, the CLI (npx sigship report) and the dashboard. Nothing is lost:
+// 1. The report is emailed to the support inbox through Cloudflare Email Routing (binding SUPPORT_MAIL; the inbox
+//    address is the secret SUPPORT_INBOX, a verified destination). Reply-To is the person, so a reply goes to them.
+// 2. It is also kept as a row through WAITLIST_URL (plan "support"), when that is set.
+// 3. The person gets a branded confirmation with their ticket number, through Resend when RESEND_KEY is set.
+// The answer succeeds when 1 or 2 worked. Otherwise the person is told to email support@sigship.dev directly.
+export const SUPPORT_TOPICS = {
+  bug: 'Something is broken',
+  result: 'Wrong result (false alarm or missed problem)',
+  licence: 'Licence key or Pro checks',
+  billing: 'Payment, invoice or refund',
+  account: 'Cloud account or sign-in',
+  security: 'Security problem in SIGSHIP',
+  idea: 'Idea or a check to add',
+  other: 'Something else',
+};
+const SOURCES = new Set(['site', 'cli', 'ui', 'app', 'mcp', 'email']);
+const TICKET_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const ticketId = (random = (n) => crypto.getRandomValues(new Uint8Array(n))) => `SIG-${Array.from(random(6), (b) => TICKET_CHARS[b % TICKET_CHARS.length]).join('')}`;
+
+export function supportMail({ ticket, topic, email, name, message, context }) {
+  const label = SUPPORT_TOPICS[topic] || SUPPORT_TOPICS.other;
+  const first = message.replace(/\s+/g, ' ').slice(0, 60);
+  const rows = [['Ticket', ticket], ['Topic', label], ['From', name ? `${name} <${email}>` : email], ['Came from', context.source], ['Page', context.page], ['SIGSHIP version', context.version], ['System', context.os], ['Node.js', context.node], ['Country', context.country]];
+  const inbox = {
+    subject: `[${ticket}] ${label}: ${first}`,
+    text: `${label}\nTicket ${ticket}\nFrom ${name ? `${name} <${email}>` : email}\n\n${message}\n\n--\n${rows.slice(3).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReply to this email to answer ${email} directly.`,
+    html: layout({ title: `${ticket}: ${label}`, preheader: first, eyebrow: `New report · ${ticket}`, heading: label, body: `${paragraphs(message)}${details(rows)}${paragraphs(`Reply to this email to answer ${email} directly. Keep ${ticket} in the subject.`)}`, footerNote: 'Sent from the SIGSHIP support form.' }),
+  };
+  const security = topic === 'security';
+  const ack = {
+    subject: `We got your report · ${ticket}`,
+    text: `Hi${name ? ` ${name}` : ''},\n\nThanks for telling us. Your ticket number is ${ticket}. A person reads every report, and we aim to reply within one working day${security ? '. Security reports go to the front of the queue' : ''}.\n\nTo add details or a screenshot, reply to this email and keep ${ticket} in the subject.\n\nWhat you sent (${label}):\n\n${message}\n\nSIGSHIP support\n${SUPPORT} · https://sigship.dev/support/`,
+    html: layout({
+      title: `We got your report · ${ticket}`,
+      preheader: `Ticket ${ticket}. We aim to reply within one working day.`,
+      eyebrow: 'Report received',
+      heading: name ? `Thanks, ${name}. We are on it.` : 'Thanks. We are on it.',
+      body: `${paragraphs(`A person reads every report, and we aim to reply within one working day${security ? '. Security reports go to the front of the queue' : ''}. To add details or a screenshot, just reply to this email.`)}${codeBox(ticket, 'Your ticket')}${details([['Topic', label], ['What you sent', message.length > 600 ? `${message.slice(0, 600)}…` : message]])}${button('Visit the help page', 'https://sigship.dev/support/')}`,
+      footerNote: 'You are getting this because you sent a report on sigship.dev. We send nothing else from it.',
+    }),
+  };
+  return { inbox, ack };
+}
+
+async function resend(env, fetch, msg) {
+  const res = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.SUPPORT_FROM || `SIGSHIP Support <${SUPPORT}>`, reply_to: SUPPORT, ...msg }) });
+  return res.ok;
+}
+
+export async function support(request, env, { fetch = globalThis.fetch, now = Date.now, EmailMessage, random } = {}) {
+  const in_ = await intake(request, { now, back: '/support/', key: 'report' });
+  if (in_ instanceof Response) return in_;
+  const { data, email, reply } = in_;
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  if (env.SUPPORT_LIMIT && ip) {
+    try { if (!(await env.SUPPORT_LIMIT.limit({ key: ip })).success) return reply(429, false, 'That is a lot of reports at once. Wait a minute, or email support@sigship.dev.'); } catch {}
+  }
+  const topic = Object.hasOwn(SUPPORT_TOPICS, clean(data.topic, 20)) ? clean(data.topic, 20) : 'other';
+  const message = typeof data.message === 'string' ? data.message.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 5000) : '';
+  if (message.length < 10) return reply(400, false, 'Tell us a little more: what happened, and what you expected.');
+  const name = clean(data.name, 80);
+  const source = SOURCES.has(clean(data.source, 10)) ? clean(data.source, 10) : 'site';
+  const context = { source, page: clean(data.page, 200), version: clean(data.version, 20), os: clean(data.os, 40), node: clean(data.node, 20), country: clean(request.headers.get('cf-ipcountry') ?? '', 4) };
+  const ticket = ticketId(random);
+  const { inbox, ack } = supportMail({ ticket, topic, email, name, message, context });
+  let delivered = false;
+  if (env.SUPPORT_MAIL && env.SUPPORT_INBOX) {
+    try {
+      const Message = EmailMessage || (await import('cloudflare:email')).EmailMessage;
+      const from = env.SUPPORT_SENDER || 'desk@sigship.dev';
+      await env.SUPPORT_MAIL.send(new Message(from, env.SUPPORT_INBOX, mime({ from, fromName: `SIGSHIP support form`, to: env.SUPPORT_INBOX, replyTo: email, subject: inbox.subject, text: inbox.text, html: inbox.html, messageId: ticket })));
+      delivered = true;
+    } catch (e) {
+      console.log(JSON.stringify({ event: 'support_mail_failed', ticket, error: String(e?.message || e).slice(0, 200) }));
+    }
+  }
+  if (env.WAITLIST_URL) {
+    const row = { email: cell(email), name: cell(name), plan: 'support', tool: '', building: cell(`${ticket} ${topic}: ${message}`.slice(0, 1000)), link: cell(context.page), country: context.country, at: new Date(now()).toISOString() };
+    if (await store(row, env, fetch)) delivered = true;
+  }
+  console.log(JSON.stringify({ event: 'support_report', ticket, topic, source, delivered }));
+  if (!delivered) return reply(502, false, 'We could not send that just now. Please email support@sigship.dev, and nothing will be lost.');
+  if (env.RESEND_KEY) { try { await resend(env, fetch, { to: [email], subject: ack.subject, text: ack.text, html: ack.html }); } catch {} }
+  return wantsTicket(reply, ticket, request);
+}
+// JSON callers get the ticket number back; a plain form post goes back to the page with it in the address.
+function wantsTicket(reply, ticket, request) {
+  const res = reply(200, true);
+  if ((res.headers.get('content-type') || '').includes('application/json')) return json({ ok: true, ticket });
+  return Response.redirect(new URL(`/support/?report=ok&ticket=${ticket}#report`, request.url).toString(), 303);
 }
 
 // The record for an issued badge level. Cached for five minutes. A missing or broken record is null, which draws the grey "not issued" badge.
@@ -194,6 +288,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env, { request });
     if (url.pathname === '/api/waitlist') return waitlist(request, env);
+    if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/lookout') return lookout(request, env);
     if (url.pathname.startsWith('/b/')) return badge(url.pathname, env);
     const ph = url.pathname.match(/^\/ph\/featured-(light|dark)\.svg$/);

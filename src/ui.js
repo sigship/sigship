@@ -188,6 +188,7 @@ function page({ nonce, version, strict }) {
 <footer>
   <p>SIGSHIP ${version}. <span class="plain-only">To close the dashboard, go back to the terminal window and press Ctrl+C.</span><span class="dev-only">To stop the dashboard, press Ctrl+C in the terminal.</span></p>
   <p>SIGSHIP uses pattern checks. A GO means these checks found nothing that blocks launch. It does not prove the app is safe.</p>
+  <p>Something wrong, or a result that looks off? Run <code>npx sigship report</code>, go to sigship.dev/support, or email support@sigship.dev. A person reads every report.</p>
   <p><span class="plain-only">Plain words are on. Flip the switch at the top for file paths and technical detail.</span><span class="dev-only">Developer mode: file paths, timings and flags are shown. Exit 0 only on GO.</span></p>
 </footer>
 <script nonce="${nonce}">${SCRIPT}</script>

@@ -39,6 +39,9 @@ Usage
   npx sigship login           Sign in to SIGSHIP Cloud. Shows a short code to approve in
                               your browser, then saves a token in your cache folder.
   npx sigship logout          Forget that token.
+  npx sigship report [topic]  Report a bug, a wrong result, or a licence or billing problem.
+                              Opens sigship.dev/support with the SIGSHIP version, system and
+                              Node.js version filled in. Topics: bug, result, licence, billing.
 
 Options
   --prompt         Print the fixes as one prompt for your AI tool.
@@ -163,6 +166,13 @@ async function main() {
     const { login } = await import('../src/cloud.js');
     const { openBrowser } = await import('../src/ui.js');
     await login({ open: flags.has('--no-open') ? () => {} : openBrowser });
+    return;
+  }
+  if (words[0] === 'report') {
+    const { reportUrl } = await import('../src/support.js');
+    const url = reportUrl({ topic: words[1], version, os: `${process.platform} ${process.arch}`, node: process.version });
+    console.log(`Tell us what went wrong. A person reads every report and aims to reply within one working day.\n\n  ${url}\n\nOr email support@sigship.dev. Wrong result? A false-alarm issue on GitHub becomes a test case:\n  https://github.com/sigship/sigship/issues/new?template=false-positive.yml\n\nNothing about your code is sent: the link carries only the SIGSHIP version, your system and Node.js version.`);
+    if (!flags.has('--no-open')) { const { openBrowser } = await import('../src/ui.js'); openBrowser(url); }
     return;
   }
   if (words[0] === 'logout') {
