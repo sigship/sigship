@@ -612,3 +612,30 @@ describe('support reports', () => {
     assert.equal(new URL(reportUrl({ topic: 'weird' })).searchParams.get('topic'), 'bug');
   });
 });
+
+describe('Cloud open on the pages', () => {
+  const page = (path) => readFileSync(new URL(`../site${path}`, import.meta.url), 'utf8');
+
+  it('tells people and AI tools that Cloud is open, not on a waitlist', () => {
+    const llms = page('/llms.txt');
+    assert.match(llms, /SIGSHIP Cloud \(Solo, Team, Agency\), monthly or yearly, open now/);
+    assert.match(llms, /\[SIGSHIP Cloud\]\([^)]+\): nightly checks and a Verified badge, open now/);
+    assert.doesNotMatch(llms, /on the waitlist/);
+    assert.doesNotMatch(page('/llms-full.txt'), /SIGSHIP Cloud is on the waitlist/);
+    const home = page('/index.html');
+    assert.ok(home.includes('Email updates') && !home.includes('Cloud: first to know when it opens'), 'the menu offers email updates, not a Cloud waitlist');
+  });
+
+  it('turns the waitlist page into one email list for news and Lookout notices', () => {
+    const html = page('/waitlist/index.html');
+    assert.match(html, /<title>Email updates — SIGSHIP<\/title>/);
+    assert.deepEqual([...html.matchAll(/name="plan" value="([a-z]+)"/g)].map((m) => m[1]), ['lookout']);
+  });
+
+  it('prices the Cloud buttons as "from" the yearly rate, and says SIGSHIP keeps watch, not a person', () => {
+    const check = page('/check/index.html');
+    assert.ok(check.includes('Start Cloud Solo · from $19/mo') && check.includes('Get Checked daily · from $19/mo'));
+    assert.ok(page('/cloud/index.html').includes('Start Solo · from $19/mo'));
+    assert.doesNotMatch(check, /someone keeping watch|Solo · \$19\/mo/);
+  });
+});

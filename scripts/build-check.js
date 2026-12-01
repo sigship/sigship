@@ -146,6 +146,8 @@ const PRO_PACK = (() => {
 })();
 const LAUNCH_UNTIL = '2026-12-07T08:00:00Z'; // same as scripts/build-site.js and worker/constants.js
 const solo = TRACKS.flatMap((t) => t.plans).find((p) => p.id === 'solo');
+// The same switches as scripts/build-site.js: SIGSHIP_CLOUD_ON_SALE=0 (or SIGSHIP_ON_SALE=0) takes Cloud off this page too.
+const CLOUD_ON = process.env.SIGSHIP_ON_SALE !== '0' && process.env.SIGSHIP_CLOUD_ON_SALE !== '0';
 
 const DESC = 'Pick your project folder or a zip and get a Ready or Fix-first verdict in seconds. The 17 checks run in your browser. Nothing is uploaded.';
 
@@ -261,9 +263,9 @@ function body() {
 <li><i>🔔</i><span><b>An alert the moment</b> a new problem or a new advisory hits your app.</span></li>
 <li><i>🏅</i><span><b>A live badge</b> (Checked daily) on your site that switches off if a check fails, so it always tells the truth.</span></li>
 </ul>
-<div class="ck-acts"><a class="btn btn-primary" href="/buy/solo?from=check">Start Cloud Solo · ${solo.price}/mo</a><a class="btn btn-ghost" href="/buy/pro?from=check">Or buy Pro once</a><a class="btn btn-ghost" href="/pricing/#plans">Compare</a></div>
+<div class="ck-acts">${CLOUD_ON ? `<a class="btn btn-primary" href="/buy/solo?from=check">Start Cloud Solo · from ${solo.price}/mo</a><a class="btn btn-ghost" href="/buy/pro?from=check">Or buy Pro once</a>` : '<a class="btn btn-primary" href="/buy/pro?from=check">Buy Pro once</a>'}<a class="btn btn-ghost" href="/pricing/#plans">Compare</a></div>
 <p class="deal" data-until="${LAUNCH_UNTIL}">Launch week: 50% off every plan with code LAUNCH50 until Sunday 6 December.</p>
-<p class="free">The fix prompt below stays free and open source. Paying adds more checks and someone keeping watch.</p>
+<p class="free">The fix prompt below stays free and open source. Paying adds more checks${CLOUD_ON ? ', and SIGSHIP keeping watch every night' : ''}.</p>
 </div>
 <div class="ck-fb" data-feedback>
 <span>Was this check useful?</span>
@@ -299,7 +301,7 @@ function body() {
 <div class="code"><div class="code-t code-row"><span>Paste into your site</span><button class="copy-btn" type="button" data-copy="" data-badge-copy><span class="copy-label">copy</span></button></div><pre><code data-badge-code></code></pre></div></div>
 <div class="ck-up"><h3>Make the badge mean more.</h3><p class="sub">Self-checked is your word. Checked daily is ours: SIGSHIP re-runs every night and the badge switches off the day a check fails.</p>
 <div class="ck-ladder"><span class="now">Steel · Self-checked · you have it</span><span>Bronze · Deep self-check · Pro</span><span>Silver · Checked daily · Cloud Solo</span><span>Gold · Live-checked · Team</span><span>Platinum · Expert-reviewed</span></div>
-<div class="ck-acts"><a class="btn btn-primary" href="/buy/solo?from=badge">Get Checked daily · ${solo.price}/mo</a><a class="btn btn-ghost" href="/badge/">How badges work</a></div>
+<div class="ck-acts">${CLOUD_ON ? `<a class="btn btn-primary" href="/buy/solo?from=badge">Get Checked daily · from ${solo.price}/mo</a>` : '<a class="btn btn-primary" href="/buy/pro?from=badge">Get Deep self-check with Pro</a>'}<a class="btn btn-ghost" href="/badge/">How badges work</a></div>
 <p class="deal" data-until="${LAUNCH_UNTIL}">Launch week: 50% off with code LAUNCH50 until Sunday 6 December.</p></div>
 </div>
 </div>

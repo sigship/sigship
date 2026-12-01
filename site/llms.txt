@@ -13,8 +13,8 @@
 - [The 17 checks](https://sigship.dev/checks/): every mistake it looks for, in plain words
 - [Docs](https://sigship.dev/docs/): install, commands, flags, exit codes
 - [AI agents](https://sigship.dev/agents/): MCP setup for Claude Code, Cursor, Windsurf, Copilot, Gemini CLI and Codex
-- [Pricing](https://sigship.dev/pricing/): free forever; Pro ($149) and Business ($499) on sale now, paid once, 50% off with code LAUNCH50 until Sunday 6 December (Pro $74.50, Business $249.50); SIGSHIP Cloud, monthly or yearly, on the waitlist
-- [SIGSHIP Cloud](https://sigship.dev/cloud/): nightly checks and a Verified badge, on the waitlist
+- [Pricing](https://sigship.dev/pricing/): free forever; Pro ($149) and Business ($499) on sale now, paid once, 50% off with code LAUNCH50 until Sunday 6 December (Pro $74.50, Business $249.50); SIGSHIP Cloud (Solo, Team, Agency), monthly or yearly, open now
+- [SIGSHIP Cloud](https://sigship.dev/cloud/): nightly checks and a Verified badge, open now
 - [Lookout](https://sigship.dev/lookout/): new threats and what SIGSHIP does about each
 - [Glossary](https://sigship.dev/glossary/): app security terms in plain English
 - [Readiness score](https://sigship.dev/score/): the published formula behind the 0 to 100 score

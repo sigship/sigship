@@ -74,7 +74,7 @@ export const HOME_FAQ = [
   ['Does it work with Lovable, Bolt, Replit and v0?', 'Yes. Connect your project to GitHub (most AI builders have a button for it), download the code to your computer, and run npx sigship in that folder. It also works in Cursor, Claude Code and any project with JavaScript or TypeScript code.'],
   ['Do I need to know how to code?', 'No. You run one command, and it gives you one prompt to paste into your AI tool, which makes the fixes for you. Then you run the check again until it says GO.'],
   ['Does SIGSHIP upload my code?', 'No. The free tool runs entirely on your computer and makes no network calls. Your code, keys and results never leave your machine.'],
-  ['Is it really free?', 'Yes. The tool is open source under the MIT licence, with no signup, no card and no limit on projects. Pro and Business add 21 more checks and client reports, paid once; SIGSHIP Cloud is on the waitlist.'],
+  ['Is it really free?', 'Yes. The tool is open source under the MIT licence, with no signup, no card and no limit on projects. Pro and Business add 21 more checks and client reports, paid once; SIGSHIP Cloud adds nightly checks of your live apps, monthly or yearly.'],
 ];
 
 // ---------- Checks: a plain explanation, a search-friendly title, and questions people ask ----------
