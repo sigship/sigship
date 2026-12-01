@@ -528,6 +528,16 @@ describe('Cloud checkout', () => {
     assert.equal(quiet(() => buy('/buy/pro', { ...env, CHECKOUT_PRO: 'https://pay.example/pro' }, { now: afterLaunch, search: '?from=pricing' }).headers.get('location')), 'https://pay.example/pro');
   });
 
+  it('sells the automated deep review at /buy/review, the launch page in launch week, and never sends it to the waitlist', () => {
+    const env = { CLOUD_SIGNUP_URL: 'https://app.sigship.dev/signin', CHECKOUT_REVIEW: 'https://pay.example/review', CHECKOUT_REVIEW_LAUNCH: 'https://pay.example/review-launch' };
+    const go = (e, now) => quiet(() => buy('/buy/review', e, { now, search: '?from=app' }).headers.get('location'));
+    assert.equal(go(env, onLaunchDay), 'https://pay.example/review-launch');
+    assert.equal(go(env, afterLaunch), 'https://pay.example/review');
+    // Not a Cloud plan: never the Cloud sign-up. No checkout page yet: the pricing page.
+    assert.equal(go({ CLOUD_SIGNUP_URL: 'https://app.sigship.dev/signin' }, afterLaunch), '/pricing/');
+    assert.equal(buy('/buy/review-monthly', env).status, 404);
+  });
+
   it('passes ?from= through the Worker route', async () => {
     const res = await site.fetch(new Request('https://sigship.dev/buy/solo?from=cli'), { CHECKOUT_SOLO: 'https://pay.example/solo' });
     assert.equal(res.status, 302);

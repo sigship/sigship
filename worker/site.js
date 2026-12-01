@@ -261,7 +261,9 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
 // checkout page, CLOUD_SIGNUP_URL (the Cloud app's sign-up, which starts the 14-day trial) is used, with ?plan= and
 // ?billing= added. With neither, the visitor goes to the waitlist, so nothing breaks before the secrets are set.
 // ?from=<place> on the link (check, cli, pricing, home, badge) says which button sold it. It is counted, never stored with a person.
-const BUY_PLANS = new Set(['pro', 'business', 'solo', 'team', 'agency', 'solo-monthly', 'team-monthly', 'agency-monthly']);
+// /buy/review is the automated deep review, a one-time purchase (CHECKOUT_REVIEW, and _LAUNCH in launch week) that the
+// Cloud app's Deep review screen links to. With no checkout page set it goes to the pricing page, never the waitlist.
+const BUY_PLANS = new Set(['pro', 'business', 'review', 'solo', 'team', 'agency', 'solo-monthly', 'team-monthly', 'agency-monthly']);
 const CLOUD_PLANS = new Set(['solo', 'team', 'agency']);
 const FROM = /^[a-z0-9-]{1,20}$/;
 const refHost = (request) => {
@@ -284,7 +286,7 @@ export function buy(pathname, env = {}, { now = Date.now, request, search = '' }
   // A Cloud plan starts with the 14-day trial in the app (no card) whenever CLOUD_SIGNUP_URL is set. From inside the
   // app (?from=app, its "Choose a plan" link), the person already has an account, so it goes straight to checkout.
   const pay = launch || plain;
-  const target = (src === 'app' ? pay || cloud : cloud || pay) || `/waitlist/?plan=${plan}`;
+  const target = (src === 'app' ? pay || cloud : cloud || pay) || (plan === 'review' ? '/pricing/' : `/waitlist/?plan=${plan}`);
   const page = target === cloud ? 'signup' : target === launch ? 'launch' : target === plain ? 'plain' : 'waitlist';
   const country = String(request?.cf?.country || '').slice(0, 2);
   const from = refHost(request);
