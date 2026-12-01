@@ -8,6 +8,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { packagesFrom, vulnerablePackages } from '../src/online.js';
+import { RULES } from '../src/rules.js';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '../bin/sigship.js');
 const run = promisify(execFile);
@@ -80,7 +81,8 @@ describe('--online', () => {
     assert.equal(result.code, 1);
     assert.match(result.out, /SEV-2  A package you use has a known vulnerability/);
     assert.match(result.out, /package\.json:4  lodash 4\.17\.15: GHSA-p6mc-m468-83gw/);
-    assert.match(result.out, /ran 18 checks/);
+    // Every free check, plus the online one.
+    assert.match(result.out, new RegExp(`ran ${RULES.length + 1} checks`));
   });
 
   it('uses the package.json range when there is no lockfile', () => {

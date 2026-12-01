@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "public": { ".read": true, ".write": false },
+    "private": { ".read": "auth != null", ".write": "auth != null" }
+  }
+}

@@ -1,0 +1,18 @@
+name: deploy
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir -p ~/.ssh
+          cat > ~/.ssh/id_rsa <<'KEY'
+          -----BEGIN <<SPLIT>>OPENSSH PRIVATE KEY-----
+          MIIEvQIBADANBgkqhkiG9w0BAQEFAASCFAKEKEYdvIXFt+AqzYHiCLlhU57/4L+d
+          YPqL2yHuBNzLEuQOy+bQA3AJo+w8L6v0OSCxIWpUlrRfZMzjo5Bzc/1bYRbxckmH
+          bzwLRPpR7EDyy/6IrP2nXkOTOF9Vuij1puUkOcQiygLh7owa6PukETdXo96d7954
+          YHXhdLSTdxyaI4ybuM6APRlYST81oqBF6SRfAsPRGQuKs9EVs6YMzcH16hF1LDWn
+          UgYDYIcD9iPbDzfSY8rgzqHf7BqBzbNwJz7PnXanExZj1al8UupTpfc6cZMfcSe1
+          pSmMaTvT7QiwCLfxtcm7+0n3lRLa5TQzzP9b+WE6C+TyNWVH5qo1UKiVAIk2kaG+
+          -----END OPENSSH PRIVATE KEY-----
+          KEY

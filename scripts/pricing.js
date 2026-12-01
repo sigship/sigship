@@ -1,6 +1,7 @@
 // Plans and features for the pricing section. One source for the cards, the comparison table and the waitlist form.
-// Free costs nothing. Pro and Business are one-time purchases, on sale today. Cloud is monthly or yearly, on the waitlist. Every paid feature carries a status: 'launch' (built and in use today) or the month
+// Free costs nothing. Pro and Business are one-time purchases, on sale today. Cloud is monthly or yearly, open now (SIGSHIP_CLOUD_ON_SALE=0 puts it back on the waitlist). Every paid feature carries a status: 'launch' (built and in use today) or the month
 // it rolls out by. The site shows the status next to the feature, and a feature that misses its month is refunded on request.
+import { RULES } from '../src/rules.js';
 
 export const PLAN_IDS = ['free', 'pro', 'business', 'solo', 'team', 'agency'];
 
@@ -31,7 +32,7 @@ export const TRACKS = [
         alt: { label: 'Read the code', href: 'https://github.com/sigship/sigship' },
         lead: 'What you get today',
         items: [
-          '17 core checks',
+          `${RULES.length} core checks`,
           'Unlimited repos, on your machine',
           'Terminal, browser dashboard and MCP',
           'Pull request check for GitHub',
@@ -101,6 +102,10 @@ export const TRACKS = [
         tag: 'Waitlist',
         price: '$19',
         monthly: '$24',
+        // The Solo Founder welcome offer, on monthly billing only: `price` a month for the first `months` months, then
+        // `then` (the regular monthly price). It has no end date and a real cap of `seats`, counted by the Cloud app.
+        // It takes the place of the launch-week discount on Solo monthly; the two never stack. scripts/build-site.js draws it.
+        founder: { price: '$2', months: 2, seats: 500, then: '$24', pill: 'Solo Founder welcome offer', line: 'Welcome offer for solo founders shipping in 2027.' },
         per: 'a month, billed yearly',
         perMonthly: 'a month, billed monthly',
         tagline: 'For a founder with an app in production.',
@@ -161,6 +166,9 @@ export const TRACKS = [
   },
 ];
 
+// The Solo Founder welcome offer, shared with the site Worker (worker/site.js) for the seat cap.
+export const FOUNDER = TRACKS.flatMap((t) => t.plans).find((p) => p.id === 'solo').founder;
+
 // Comparison table. A cell is true (included), false (not included) or text. Order: free, pro, business, solo, team, agency.
 // The fourth field is the status: one key for the row, or one key per plan ('' for a plan where the cell is live or empty).
 const all = [true, true, true, true, true, true];
@@ -176,7 +184,7 @@ export const FEATURES = [
   {
     group: 'Plan',
     rows: [
-      ['Repos or projects', 'The 17 free checks run on as many repos as you like, on every plan, including after you buy. The number is how many repos get the Pro checks (Pro and Business) or are watched for you (Cloud).', ['Unlimited', 'Unlimited, Pro checks on 5', 'Unlimited, Pro checks on 25', '3', '10', '30']],
+      ['Repos or projects', `The ${RULES.length} free checks run on as many repos as you like, on every plan, including after you buy. The number is how many repos get the Pro checks (Pro and Business) or are watched for you (Cloud).`, ['Unlimited', 'Unlimited, Pro checks on 5', 'Unlimited, Pro checks on 25', '3', '10', '30']],
       ['Team members', 'Who can use it. Self-hosted plans have no seat limit.', ['Unlimited', 'Unlimited', 'Unlimited', '1', '5', '15']],
       ['New checks and updates', 'Pro and Business are paid once and include a year of new checks. You keep what you have after that. Cloud plans get every new check while they run.', ['Always', '1 year', '1 year', 'Always', 'Always', 'Always']],
     ],
@@ -184,7 +192,7 @@ export const FEATURES = [
   {
     group: 'Checks',
     rows: [
-      ['17 core checks', 'Leaked keys, committed .env files, open Supabase tables, unverified Stripe webhooks, AI routes with no spending brake and more.', all],
+      [`${RULES.length} core checks`, 'Leaked keys, committed .env files, open Supabase tables, unverified Stripe webhooks, AI routes with no spending brake and more.', all],
       ['Pro pack, 21 checks', 'Open Firebase rules, public storage buckets, routes that change data with no auth, Razorpay, Paddle, Lemon Squeezy and Polar webhooks, upload limits, open redirects, weak session cookies, AI prompt and output checks, and Next.js versions with known holes.', paid, cloudLive],
       ['Known vulnerable packages', 'An opt-in online check: add --online and SIGSHIP sends package names and versions to the OSV advisory database, nothing else. Free for everyone.', all],
       ['Deep Supabase policy check', 'Finds policies that exist but do not restrict anything, the service key used in the browser, and email confirmation turned off.', paid, cloudLive],

@@ -1,0 +1,5 @@
+services:
+  api:
+    image: api
+    environment:
+      DATABASE_URL: postgres://<<SPLIT>>app:Yj9l5Q854748@dpg-cq1abc2j1k6c73a8s7rg-a.oregon-postgres.render.com/app_db

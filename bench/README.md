@@ -1,6 +1,6 @@
 # Benchmark
 
-How well each of the 17 checks does, measured two ways.
+How well each check does, measured two ways.
 
 ## Planted cases
 

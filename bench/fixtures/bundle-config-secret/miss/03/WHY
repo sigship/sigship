@@ -1,0 +1,1 @@
+loadEnv with the default prefix only loads VITE_ names

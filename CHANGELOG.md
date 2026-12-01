@@ -2,6 +2,28 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.6.0 — 2026-12-01
+
+### Added
+- 13 new checks for the mistakes AI app builders make today (30 checks in all):
+  - SEV-1: Firebase rules that let anyone in (including test mode), a server secret copied into the app by the build (Vite `define`, Expo `extra`, `next.config` env), a login secret with a fallback written in the code, the Supabase admin key in browser code, a committed private key, a database password in the code, user input in a shell command, a debugger on a public server.
+  - SEV-2: the browser turning on a paid plan or an admin role.
+  - SEV-3 (worth fixing, never blocks): no privacy policy while collecting personal data, the builder's placeholder title or preview, a build that ignores type errors, an API that saves request data without checking it.
+- After a NO-GO the terminal says what Pro and Cloud add, and how to report a wrong result. `SIGSHIP_QUIET=1` hides both.
+
+### Changed
+- Leaked keys: 23 more key formats (OpenRouter, Groq, xAI, Replicate, Hugging Face, Resend, SendGrid, GitHub, Telegram and more). An Anthropic key is no longer also reported as OpenAI; `sk_live_` is named "Stripe or Clerk". A real-looking key in `.env.example` or a README is a SEV-3 note.
+- AI routes with no spending limit: knows the Lovable AI gateway, OpenRouter, Groq, Gemini REST and newer SDK calls; server actions count as routes; Next.js 16 `proxy.ts` counts as a limiter; passing on an upstream 429 is not a limiter.
+- Server secrets with a browser name, and AI keys in the browser: many more providers.
+- SQL built from strings: SQLAlchemy `text(f"…")`, knex `*Raw` with template strings, and request values added to a query.
+- The scanner reads `.env.production.local` and other two-part env files, `.pem`, `.key`, `.p8`, `_headers`, `.replit`, Dockerfiles and Prisma schemas.
+- The pre-commit hook also stops private keys and database passwords; SEV-3 notes print but do not block.
+
+### Fixed
+- Row level security: a table that is later dropped or renamed is no longer reported.
+- Open writes: an insert-only form table (waitlist, contact, feedback) is a SEV-3 note, not SEV-1.
+- Raw HTML: quiet when every value goes through an escaper.
+
 ## 0.5.6 — 2026-11-30
 
 ### Added

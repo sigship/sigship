@@ -1,0 +1,7 @@
+{
+  "name": "api",
+  "scripts": {
+    "dev": "node --inspect server.js",
+    "start": "node server.js"
+  }
+}

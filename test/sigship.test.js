@@ -21,6 +21,9 @@ const FAKE_OPENAI = ['sk', 'proj', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join(
 const FAKE_STRIPE = ['sk', 'live', '51Hx0aB2cD3eF4gH5iJ6kL7mN8'].join('_');
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (role) => [b64({ alg: 'HS256', typ: 'JWT' }), b64({ iss: 'supabase', role, exp: 2000000000 }), 'c2lnbmF0dXJlLXZhbHVlLWhlcmU'].join('.');
+const PEM_BODY = ['MIIEvQIBADANBgkqhkiG9w0BAQEFAASC', 'FAKEKEY', 'q7Zx2Lm9Wd4Rt8Ys1Pk6Vn3Bc0Hj5Ga'].join('');
+const PEM = [['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' '), PEM_BODY, [PEM_BODY.slice(10), PEM_BODY.slice(0, 10)].join(''), ['-----END', 'PRIVATE', 'KEY-----'].join(' ')].join('\\n');
+const DB_PASSWORD = ['Fake', '9pw2Kq4x'].join('');
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), 'sigship-'));
@@ -48,6 +51,18 @@ const BAD = {
   'src/api/chat.ts': `export async function POST(req) {\n  return openai.chat.completions.create({ model: 'x', messages: [] });\n}\n`,
   'src/api/search.ts': 'export const q = (name) => db.query(`select * from users where name = \'${name}\'`);\nconst h = { "Access-Control-Allow-Origin": "*" };\n',
   'supabase/migrations/001.sql': `create table public.profiles (id uuid primary key);\ncreate table public.safe (id uuid primary key);\nalter table public.safe enable row level security;\ncreate policy "open" on public.safe for update using (true);\ncreate policy "read" on public.safe for select using (true);\ncreate table auth.audit (id uuid);\n`,
+  'serviceAccountKey.json': `{ "type": "service_account", "project_id": "demo-1", "private_key": "${PEM}" }\n`,
+  'server/db.ts': `export const url = 'postgresql://app:${DB_PASSWORD}@db.qwertyuiopasdf.supabase.co:5432/postgres';\n`,
+  'vite.config.ts': "import { defineConfig } from 'vite';\nexport default defineConfig({ define: { 'process.env.GEMINI_API_KEY': JSON.stringify(process.env.GEMINI_API_KEY) } });\n",
+  'src/lib/adminClient.ts': "'use client';\nimport { createClient } from '@supabase/supabase-js';\nexport const admin = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY);\n",
+  'server/jwt.ts': "export const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';\n",
+  'firestore.rules': "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.time < timestamp.date(2026, 12, 31);\n    }\n  }\n}\n",
+  'server/convert.ts': "import { exec } from 'node:child_process';\nexport const convert = (req, res) => {\n  const { file } = req.body;\n  exec(`ffmpeg -i uploads/${file} out.mp4`, () => res.end());\n};\n",
+  'main.py': "from flask import Flask\napp = Flask(__name__)\napp.run(host='0.0.0.0', port=8080, debug=True)\n",
+  'src/pages/Upgrade.tsx': "'use client';\nimport { supabase } from '../lib/supabase';\nexport const upgrade = (id) => supabase.from('profiles').update({ is_premium: true }).eq('id', id);\nexport const join = (email, password) => supabase.auth.signUp({ email, password });\n",
+  'src/api/feedback.ts': "export async function POST(req) {\n  const { message } = await req.json();\n  await supabase.from('feedback').insert({ message });\n  return Response.json({ ok: true });\n}\n",
+  'index.html': '<!doctype html>\n<html><head><title>Vite + React + TS</title></head><body><div id="root"></div></body></html>\n',
+  'next.config.mjs': 'export default { typescript: { ignoreBuildErrors: true } };\n',
 };
 
 const GOOD = {
@@ -100,6 +115,8 @@ describe('sigship', () => {
     assert.ok(!outputs.includes(FAKE_OPENAI));
     assert.ok(!outputs.includes(FAKE_STRIPE));
     assert.ok(!outputs.includes(jwt('service_role')));
+    assert.ok(!outputs.includes(PEM_BODY));
+    assert.ok(!outputs.includes(DB_PASSWORD));
   });
 
   it('flags a service_role key and ignores a public anon key', () => {
@@ -184,23 +201,27 @@ describe('sigship', () => {
   it('works as an MCP server through a real client', async () => {
     const client = new Client({ name: 'test', version: '0.0.0' });
     await client.connect(new StdioClientTransport({ command: 'node', args: [CLI, 'mcp'] }));
-    const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ['sigship_badge', 'sigship_check', 'sigship_explain']);
-    assert.match(client.getInstructions(), /NO-GO/);
+    // Close the server even when an assertion fails, or its process keeps this test file running.
+    try {
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map((t) => t.name).sort(), ['sigship_badge', 'sigship_check', 'sigship_explain']);
+      assert.match(client.getInstructions(), /NO-GO/);
 
-    const res = await client.callTool({ name: 'sigship_check', arguments: { path: bad } });
-    const body = res.structuredContent;
-    assert.equal(body.verdict, 'NO-GO');
-    assert.equal(res.content[0].text, body.summary);
-    assert.equal(body.findings.length, RULES.length, 'one group per check, and every check fires on the bad project');
-    assert.ok(body.findings.every((f) => f.count >= 1 && f.where.length >= 1));
-    assert.ok(!JSON.stringify(body).includes(FAKE_OPENAI));
+      const res = await client.callTool({ name: 'sigship_check', arguments: { path: bad } });
+      const body = res.structuredContent;
+      assert.equal(body.verdict, 'NO-GO');
+      assert.equal(res.content[0].text, body.summary);
+      assert.equal(body.findings.length, RULES.length, 'one group per check, and every check fires on the bad project');
+      assert.ok(body.findings.every((f) => f.count >= 1 && f.where.length >= 1));
+      assert.ok(!JSON.stringify(body).includes(FAKE_OPENAI));
 
-    const explain = await client.callTool({ name: 'sigship_explain', arguments: { id: 'rls-missing' } });
-    assert.equal(JSON.parse(explain.content[0].text).severity, 1);
+      const explain = await client.callTool({ name: 'sigship_explain', arguments: { id: 'rls-missing' } });
+      assert.equal(JSON.parse(explain.content[0].text).severity, 1);
 
-    const missing = await client.callTool({ name: 'sigship_check', arguments: { path: '/no/such/folder' } });
-    assert.equal(missing.isError, true);
-    await client.close();
+      const missing = await client.callTool({ name: 'sigship_check', arguments: { path: '/no/such/folder' } });
+      assert.equal(missing.isError, true);
+    } finally {
+      await client.close();
+    }
   });
 });

@@ -4,6 +4,7 @@
   <url><loc>https://sigship.dev/check/</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url>
   <url><loc>https://sigship.dev/checks/</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url>
   <url><loc>https://sigship.dev/cloud/</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url>
+  <url><loc>https://sigship.dev/founders/</loc><lastmod>2026-12-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://sigship.dev/badge/</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url>
   <url><loc>https://sigship.dev/verify/</loc><lastmod>2026-12-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://sigship.dev/expert-review/protocol/</loc><lastmod>2026-12-01</lastmod><priority>0.6</priority></url>
@@ -29,18 +30,31 @@
   <url><loc>https://sigship.dev/community/</loc><lastmod>2026-12-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://sigship.dev/roadmap/</loc><lastmod>2026-12-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://sigship.dev/checks/secret-in-code/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/private-key-in-code/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/db-password-in-code/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/env-file-committed/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/public-env-secret/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/bundle-config-secret/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/ai-key-in-browser/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/supabase-admin-in-browser/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/signing-secret-fallback/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/rls-missing/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/rls-open-write/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/firebase-open-rules/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/stripe-webhook-unverified/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/sql-string-concat/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/shell-command-from-request/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/debug-mode-public/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/ai-route-no-rate-limit/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/role-in-local-storage/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/browser-grants-paid-access/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/unsanitized-html/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/cors-wildcard/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/secret-in-logs/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/api-input-unchecked/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/no-privacy-policy/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/placeholder-metadata/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://sigship.dev/checks/build-ignores-errors/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/no-error-boundary/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/no-error-tracking/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://sigship.dev/checks/no-tests/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>

@@ -1,0 +1,4 @@
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://<<SPLIT>>postgres.abcdefgh:jgaqtl933540@aws-0-eu-west-2.pooler.supabase.com:5432/postgres"
+}

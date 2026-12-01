@@ -1,0 +1,5 @@
+groups:
+  - name: api
+    rules:
+      - alert: HighErrorRate
+        expr: rate(errors[5m]) > 1

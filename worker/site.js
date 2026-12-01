@@ -2,6 +2,7 @@
 import { ID_RE, OWN_ID, OWN_SITE, badgeSvg } from '../scripts/badge-id.js';
 import { SUPPORT, button, codeBox, details, esc, layout, mime, paragraphs } from './mail.js';
 import { LAUNCH_UNTIL, PH_BADGES, SUPPORT_TOPICS } from './constants.js';
+import { FOUNDER } from '../scripts/pricing.js';
 // Sign-ups are passed on to private addresses held in the Worker secrets WAITLIST_URL and LOOKOUT_API,
 // which never appear in the page. WAITLIST_SECRET is an optional second lock. 'lookout' is the Monday notice.
 const PLANS = new Set(['pro', 'business', 'solo', 'team', 'agency', 'cloud', 'lookout']);
@@ -250,6 +251,81 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
   return new Response(saved && saved.ok ? await saved.arrayBuffer() : null, { status: saved && saved.ok ? 200 : 502, headers: { ...PNG_HEADERS, 'cache-control': 'public, max-age=60' } });
 }
 
+// ---------- The Solo Founder welcome offer: the seats left, and the Founder Wall ----------
+// Solo, monthly billing only, with a real cap on seats (scripts/pricing.js). The Cloud app keeps the count:
+// FOUNDER_SEATS_URL answers {total, left}, where left is null when the app does not know. /api/founder-seats passes on
+// a good answer and keeps it for 60 seconds. When the app cannot be reached or answers anything else, the last good answer stands; with none, left
+// is null and the page shows no number. FOUNDERS_URL lists the apps whose owners chose to be on the Founder Wall
+// (/founders/) as {founders: [{name, url, badge_id, streak}]}, kept for 5 minutes; with no good list the answer is an
+// empty one. Answers are held in this Worker instance's memory, per address, and fetched through the edge cache.
+const SEATS_TTL = 60;
+const FOUNDERS_TTL = 300;
+const UPSTREAM_MS = 3000;
+const founderMemo = {};
+const founderOn = (env) => env.FOUNDER_OFFER === '1' && Boolean(env.CHECKOUT_SOLO_MONTHLY_FOUNDER);
+const upstream = async (url, ttl, fetch) => {
+  const res = await fetch(url, { headers: { accept: 'application/json' }, cf: { cacheTtl: ttl, cacheEverything: true }, signal: AbortSignal.timeout(UPSTREAM_MS) });
+  return res.ok ? res.json() : null;
+};
+// A good answer: a whole total, and left either null or a whole number from 0 to the total.
+const seatAnswer = (body) => {
+  const total = body?.total;
+  const left = body?.left;
+  if (!Number.isInteger(total) || total < 1 || total > 100000 || left === undefined) return null;
+  if (left !== null && !(Number.isInteger(left) && left >= 0 && left <= total)) return null;
+  return { total, left };
+};
+// The seats left as {total, left}. At most one call to the Cloud app per minute per instance. Never throws.
+async function seatCount(env, { fetch = globalThis.fetch, now = Date.now, memo = founderMemo } = {}) {
+  const url = env.FOUNDER_SEATS_URL || '';
+  const unknown = { total: FOUNDER.seats, left: null };
+  if (!url) return unknown;
+  if (memo.seatsUrl !== url) Object.assign(memo, { seatsUrl: url, seats: null, seatsAt: 0 });
+  if (now() - memo.seatsAt < SEATS_TTL * 1000) return memo.seats || unknown;
+  memo.seatsAt = now();
+  try {
+    const fresh = seatAnswer(await upstream(url, SEATS_TTL, fetch));
+    if (fresh) memo.seats = fresh;
+  } catch { /* the last good answer stands */ }
+  return memo.seats || unknown;
+}
+// What /buy/ knows without waiting: the last answer this instance holds for the configured address.
+const cachedSeats = (env) => (env.FOUNDER_SEATS_URL && founderMemo.seatsUrl === env.FOUNDER_SEATS_URL ? founderMemo.seats : null);
+
+export async function founderSeats(env = {}, opts = {}) {
+  const { total, left } = await seatCount(env, opts);
+  return new Response(JSON.stringify({ total, left }), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${SEATS_TTL}` } });
+}
+
+// One app on the wall, or null. Only an http(s) link, a name with no markup, a well-formed badge ID and a whole streak get through.
+const WEB = /^https?:\/\/[\w.-]+\.[a-z]{2,}(?::\d{2,5})?(?:[/?#]\S*)?$/i;
+const founderCard = (f) => {
+  if (!f || typeof f !== 'object') return null;
+  const name = clean(f.name ?? f.app_name, 80);
+  const url = typeof f.url === 'string' ? f.url.trim() : '';
+  if (!name || url.length > 300 || !WEB.test(url)) return null;
+  const badge = String(f.badge_id ?? f.badge ?? '').toUpperCase();
+  const streak = Number.isInteger(f.streak) && f.streak >= 0 ? Math.min(f.streak, 100000) : null;
+  return { name, url, badge_id: ID_RE.test(badge) ? badge : '', streak };
+};
+export async function founders(env = {}, { fetch = globalThis.fetch, now = Date.now, memo = founderMemo } = {}) {
+  const url = env.FOUNDERS_URL || '';
+  const send = (list, cache) => new Response(JSON.stringify({ founders: list }), { headers: { 'content-type': 'application/json', 'cache-control': cache } });
+  if (url && memo.foundersUrl === url && now() - memo.foundersAt < FOUNDERS_TTL * 1000) return send(memo.founders, `public, max-age=${FOUNDERS_TTL}`);
+  if (url) {
+    try {
+      const body = await upstream(url, FOUNDERS_TTL, fetch);
+      const list = Array.isArray(body) ? body : body?.founders;
+      if (Array.isArray(list)) {
+        const cards = list.slice(0, 1000).map(founderCard).filter(Boolean);
+        Object.assign(memo, { foundersUrl: url, founders: cards, foundersAt: now() });
+        return send(cards, `public, max-age=${FOUNDERS_TTL}`);
+      }
+    } catch { /* an empty wall below */ }
+  }
+  return send([], 'no-store');
+}
+
 // Buying a plan. /buy/pro and /buy/business send the visitor to the checkout page held in the Worker secrets
 // CHECKOUT_PRO and CHECKOUT_BUSINESS, so the page itself names no payment provider. Until the end of launch week
 // (Sunday 6 December 2026, Pacific), CHECKOUT_PRO_LAUNCH and CHECKOUT_BUSINESS_LAUNCH, the same pages with the launch
@@ -263,6 +339,10 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
 // ?from=<place> on the link (check, cli, pricing, home, badge) says which button sold it. It is counted, never stored with a person.
 // /buy/review is the automated deep review, a one-time purchase (CHECKOUT_REVIEW, and _LAUNCH in launch week) that the
 // Cloud app's Deep review screen links to. With no checkout page set it goes to the pricing page, never the waitlist.
+// The Solo Founder welcome offer: while FOUNDER_OFFER is "1" and seats are left, /buy/solo-monthly uses the secret
+// CHECKOUT_SOLO_MONTHLY_FOUNDER, the checkout page with the founder price already applied, before the launch and plain pages.
+// It replaces the launch discount there; the two never stack. Like every checkout page it is used only from the app
+// (?from=app) or when there is no CLOUD_SIGNUP_URL; visitors from the site still start with the trial. Counted as page "founder".
 const BUY_PLANS = new Set(['pro', 'business', 'review', 'solo', 'team', 'agency', 'solo-monthly', 'team-monthly', 'agency-monthly']);
 const CLOUD_PLANS = new Set(['solo', 'team', 'agency']);
 const FROM = /^[a-z0-9-]{1,20}$/;
@@ -272,7 +352,7 @@ const refHost = (request) => {
 const signup = (base, plan, billing) => {
   try { const u = new URL(base); u.searchParams.set('plan', plan); u.searchParams.set('billing', billing); return u.toString(); } catch { return ''; }
 };
-export function buy(pathname, env = {}, { now = Date.now, request, search = '' } = {}) {
+export function buy(pathname, env = {}, { now = Date.now, request, search = '', seats = cachedSeats(env) } = {}) {
   const slug = pathname.slice('/buy/'.length).replace(/\/$/, '').toLowerCase();
   if (!BUY_PLANS.has(slug)) return new Response('No such plan.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   const [plan, monthly] = slug.split('-');
@@ -282,12 +362,15 @@ export function buy(pathname, env = {}, { now = Date.now, request, search = '' }
   const src = FROM.test(place) ? place : '';
   const launch = now() < LAUNCH_UNTIL ? env[`CHECKOUT_${key}_LAUNCH`] || '' : '';
   const plain = env[`CHECKOUT_${key}`] || '';
+  // The founder page, while the offer is on and the last count known here is not 0. An unknown count does not stop it:
+  // the founder discount itself ends at the last seat.
+  const founder = slug === 'solo-monthly' && founderOn(env) && seats?.left !== 0 ? env.CHECKOUT_SOLO_MONTHLY_FOUNDER : '';
   const cloud = CLOUD_PLANS.has(plan) && env.CLOUD_SIGNUP_URL ? signup(env.CLOUD_SIGNUP_URL, plan, billing) : '';
   // A Cloud plan starts with the 14-day trial in the app (no card) whenever CLOUD_SIGNUP_URL is set. From inside the
   // app (?from=app, its "Choose a plan" link), the person already has an account, so it goes straight to checkout.
-  const pay = launch || plain;
+  const pay = founder || launch || plain;
   const target = (src === 'app' ? pay || cloud : cloud || pay) || (plan === 'review' ? '/pricing/' : `/waitlist/?plan=${plan}`);
-  const page = target === cloud ? 'signup' : target === launch ? 'launch' : target === plain ? 'plain' : 'waitlist';
+  const page = target === cloud ? 'signup' : founder && target === founder ? 'founder' : target === launch ? 'launch' : target === plain ? 'plain' : 'waitlist';
   const country = String(request?.cf?.country || '').slice(0, 2);
   const from = refHost(request);
   try { env.BUY_CLICKS?.writeDataPoint({ indexes: [plan], blobs: [slug, page, country, from, src], doubles: [1] }); } catch {}
@@ -341,7 +424,15 @@ export async function feedback(request, env, { fetch = globalThis.fetch, now = D
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env, { request, search: url.search });
+    if (url.pathname.startsWith('/buy/')) {
+      // The founder page depends on the seats left, so the count is freshened first, where a checkout page is used.
+      if (/^\/buy\/solo-monthly\/?$/i.test(url.pathname) && founderOn(env) && (url.searchParams.get('from') === 'app' || !env.CLOUD_SIGNUP_URL)) await seatCount(env);
+      return buy(url.pathname, env, { request, search: url.search });
+    }
+    if (url.pathname === '/api/founder-seats' || url.pathname === '/api/founders') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Use GET.' }, 405);
+      return url.pathname === '/api/founders' ? founders(env) : founderSeats(env);
+    }
     if (url.pathname === '/api/feedback') return feedback(request, env);
     if (url.pathname === '/api/waitlist') return waitlist(request, env);
     if (url.pathname === '/api/support') return support(request, env);

@@ -1,0 +1,1 @@
+loadEnv with an empty prefix, then the whole env object defined

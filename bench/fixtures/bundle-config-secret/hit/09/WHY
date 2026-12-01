@@ -1,0 +1,1 @@
+next.config env inlines OPENAI_API_KEY and a client component reads it

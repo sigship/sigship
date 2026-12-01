@@ -1,0 +1,6 @@
+services:
+  web:
+    build: .
+    command: flask --debug run --host=0.0.0.0
+    ports:
+      - "127.0.0.1:5000:5000"

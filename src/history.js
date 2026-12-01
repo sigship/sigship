@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { RULES_BY_ID } from './rules.js';
 import { runRules } from './engine.js';
 
-const SECRET_RULES = ['secret-in-code', 'env-file-committed', 'public-env-secret'].map((id) => RULES_BY_ID[id]);
+const SECRET_RULES = ['secret-in-code', 'private-key-in-code', 'db-password-in-code', 'env-file-committed', 'public-env-secret'].map((id) => RULES_BY_ID[id]);
 const MAX_COMMITS = 5000;
 const MAX_BYTES = 50 * 1024 * 1024;
 

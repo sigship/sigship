@@ -1,5 +1,6 @@
 // SIGSHIP site behaviours. No dependencies; nothing leaves the page except the forms the visitor submits (waitlist, support)
 // and feedback the visitor taps: a rating, the page, a GO or NO-GO word on /check/, and any words they type. Never code or findings.
+// It reads two lists from sigship.dev itself: the founder seats left and the Founder Wall. Those requests carry nothing about the visitor.
 (() => {
   const root = document.documentElement;
   const $ = (s, el = document) => el.querySelector(s);
@@ -419,6 +420,75 @@
       a.setAttribute('href', toApp(a.getAttribute('href')));
       if (a.dataset.hrefY) { a.dataset.hrefY = toApp(a.dataset.hrefY); a.dataset.hrefM = toApp(a.dataset.hrefM); }
     }
+  }
+
+  // ---------- Solo Founder welcome offer: the seats left, from /api/founder-seats (worker/site.js) ----------
+  // Only a real count is shown, "N of 500 founder seats left", amber under 50. On any error or an unknown count the line
+  // stays hidden. At 0 the offer is over: every line about it ([data-founder]) hides, and the regular Solo monthly price
+  // and tag ([data-founder-off]) come back.
+  if ($('[data-founder], [data-founder-seats]')) {
+    fetch('/api/founder-seats', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        const total = s && Number.isInteger(s.total) && s.total > 0 ? s.total : 0;
+        const left = total && Number.isInteger(s.left) && s.left >= 0 && s.left <= total ? s.left : null;
+        if (left === null) return;
+        if (left === 0) {
+          $$('[data-founder]').forEach((el) => { el.hidden = true; });
+          $$('[data-founder-off]').forEach((el) => { el.hidden = false; });
+          return;
+        }
+        for (const el of $$('[data-founder-seats]')) {
+          el.textContent = `${left} of ${total} founder seats left`;
+          el.classList.toggle('low', left < 50);
+          el.hidden = false;
+        }
+      })
+      .catch(() => { /* no count: the line stays hidden */ });
+  }
+
+  // ---------- Founder Wall (/founders/): the apps whose owners chose to be listed, from /api/founders ----------
+  // Every value goes in as text or as a checked link, never as HTML. The badge links to its record, like every badge.
+  const wall = $('[data-founder-wall]');
+  if (wall) {
+    const empty = $('[data-founder-empty]');
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const draw = (list) => {
+      let shown = 0;
+      for (const f of Array.isArray(list) ? list.slice(0, 1000) : []) {
+        const name = f && typeof f.name === 'string' ? f.name.trim().slice(0, 80) : '';
+        const url = f && typeof f.url === 'string' && /^https?:\/\/[^\s/?#]+\.[^\s/?#]+/i.test(f.url) ? f.url : '';
+        if (!name || !url) continue;
+        const card = el('li', 'founder-card card');
+        const link = el('a', 'founder-app', name);
+        link.href = url;
+        link.rel = 'ugc noopener';
+        link.target = '_blank';
+        card.append(link, el('span', 'founder-host', host(url)));
+        if (typeof f.badge_id === 'string' && /^SG-[SDCLXT]-[0-9A-HJKMNP-TV-Z]{6}$/.test(f.badge_id)) {
+          const rec = el('a');
+          rec.href = `/verify/?id=${f.badge_id}&site=${encodeURIComponent(host(url))}`;
+          const img = el('img');
+          img.src = `/b/${f.badge_id}.svg`;
+          img.height = 32;
+          img.alt = `SIGSHIP badge ${f.badge_id}`;
+          img.loading = 'lazy';
+          rec.append(img);
+          card.append(rec);
+        }
+        // The Cloud app sends streak_nights; streak is accepted too.
+        const nights = Number.isInteger(f.streak_nights) ? f.streak_nights : f.streak;
+        if (Number.isInteger(nights) && nights >= 0) card.append(el('span', 'founder-nights', `${nights} clean night${nights === 1 ? '' : 's'}`));
+        wall.append(card);
+        shown++;
+      }
+      wall.removeAttribute('aria-busy');
+      if (empty) empty.hidden = shown > 0;
+    };
+    fetch('/api/founders', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => draw(data && data.founders))
+      .catch(() => draw([]));
   }
 
   // ---------- Feedback: thumbs under a result, and the Feedback button on every page ----------

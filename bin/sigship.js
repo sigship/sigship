@@ -187,9 +187,12 @@ async function main() {
   if (words[0] === 'hook') {
     const { checkStaged } = await import('../src/history.js');
     const { files, findings } = checkStaged(words[1] ?? '.');
-    if (!findings.length) return;
-    console.error(`SIGSHIP: ${findings.length === 1 ? 'a secret is' : `${findings.length} secrets are`} in what you are about to commit (checked ${files} staged files).`);
-    for (const f of findings) console.error(`  ${f.file}:${f.line}  ${f.detail}`);
+    // SEV-3, such as a real-looking key in a README, is worth a look but does not block, the same as the verdict.
+    const blocking = findings.filter((f) => f.severity < 3);
+    for (const f of findings.filter((x) => x.severity >= 3)) console.error(`SIGSHIP note, not blocking: ${f.file}:${f.line}  ${f.detail}`);
+    if (!blocking.length) return;
+    console.error(`SIGSHIP: ${blocking.length === 1 ? 'a secret is' : `${blocking.length} secrets are`} in what you are about to commit (checked ${files} staged files).`);
+    for (const f of blocking) console.error(`  ${f.file}:${f.line}  ${f.detail}`);
     console.error('Move it to an environment variable, then stage the change and commit again. Value hidden.');
     process.exitCode = 1;
     return;

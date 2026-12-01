@@ -107,6 +107,25 @@ describe('sigship hook', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  it('blocks a private key, and only notes a real-looking key in a README', () => {
+    const root = repo({ 'src/a.ts': 'export const a = 1;\n' });
+    const body = ['MIIEvQIBADANBgkqhkiG9w0BAQEFAASC', 'FAKEKEY', 'q7Zx2Lm9Wd4Rt8Ys1Pk6Vn3Bc0Hj'].join('');
+    const readmeKey = ['sk', 'proj', 'pycDzkHnyAFHlb0NOmoVsAYUgp46Dqpy2fRyUQOvAqFe3x3z'].join('-');
+    write(root, { 'README.md': `Set OPENAI_API_KEY=${readmeKey}\n` });
+    git(root, 'add', '-A');
+    const noted = cli(['hook', root]);
+    assert.equal(noted.status, 0);
+    assert.match(noted.stderr, /note, not blocking: README\.md:1/);
+    assert.ok(!noted.stderr.includes(readmeKey));
+    write(root, { 'keys/server.pem': `${['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ')}\n${body}\n${['-----END', 'PRIVATE', 'KEY-----'].join(' ')}\n` });
+    git(root, 'add', '-A');
+    const blocked = cli(['hook', root]);
+    assert.equal(blocked.status, 1);
+    assert.match(blocked.stderr, /keys\/server\.pem:1/);
+    assert.ok(!blocked.stderr.includes(body));
+    rmSync(root, { recursive: true, force: true });
+  });
+
   it('fails cleanly outside a git repository', () => {
     const root = mkdtempSync(join(tmpdir(), 'sigship-nogit-'));
     const out = cli(['hook', root]);

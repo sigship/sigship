@@ -908,3 +908,26 @@ html.light .ph-badge .on-light { display: block; }
 .fb-ok { color: var(--go); min-height: 1em; }
 .fb-fine { color: var(--muted-foreground); font-size: .72rem; }
 @media print { .fb-float { display: none; } }
+
+/* ---------- Solo Founder welcome offer (scripts/build-site.js planCard; site/app.js fills the seats left) ---------- */
+.plan .founder-tag { white-space: normal; text-align: center; line-height: 1.3; }
+.plan .price .was { color: var(--muted-foreground); font-size: 1.15rem; font-weight: 500; }
+.plan .founder { margin-top: 10px; color: var(--muted-foreground); font-size: .8rem; line-height: 1.45; }
+.plan .founder-m { display: none; gap: 2px; }
+.bill-panel.bill-m .plan .founder-m { display: grid; }
+.bill-panel.bill-m .plan .founder-y { display: none; }
+.plan .founder-line { margin-top: 4px; color: var(--foreground); }
+.plan .founder-seats { margin-top: 4px; color: var(--foreground); font-weight: 600; }
+.plan .founder-seats.low { color: var(--amber); }
+html.light .plan .founder-seats.low { color: oklch(52% .13 70); }
+
+/* ---------- Founder Wall (/founders/), drawn by site/app.js from /api/founders ---------- */
+.founder-wall { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); padding: 0; list-style: none; }
+.founder-wall:empty { display: none; }
+.founder-card { display: grid; gap: 10px; align-content: start; padding: 20px; }
+.founder-app { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+.founder-app:hover { text-decoration: underline; }
+.founder-host { color: var(--muted-foreground); font-size: .8rem; overflow-wrap: anywhere; }
+.founder-card img { display: block; width: auto; max-width: 100%; height: 32px; }
+.founder-nights { color: var(--go); font-size: .85rem; font-weight: 600; }
+.founder-empty { padding: 32px 0; text-align: center; }

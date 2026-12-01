@@ -10,6 +10,10 @@
   // Email Routing destination, and limited to 5 a minute per address.
   "send_email": [{ "name": "SUPPORT_MAIL" }],
   "ratelimits": [{ "name": "SUPPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
+  // The Solo Founder welcome offer (worker/site.js): FOUNDER_OFFER "1" lets /buy/solo-monthly use the founder checkout
+  // page in the secret CHECKOUT_SOLO_MONTHLY_FOUNDER while seats are left; "0" turns it off. The seats left and the
+  // Founder Wall come from the Cloud app. Kept here, not in the dashboard, because a deploy replaces dashboard variables.
+  "vars": { "FOUNDER_OFFER": "1", "FOUNDER_SEATS_URL": "https://app.sigship.dev/api/v1/founder-seats", "FOUNDERS_URL": "https://app.sigship.dev/api/v1/founders" },
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

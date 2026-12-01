@@ -9,6 +9,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRACKS } from './pricing.js';
+import { RULES } from '../src/rules.js';
+import { SKIP_DIRS, TEXT } from '../src/scan.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -35,9 +37,9 @@ const Buffer = globalThis.Buffer || {
 export const ENGINE_TAIL = `
 export { RULES, RULES_BY_ID, CODE, SERVER_PATH, NOT_SHIPPED, findAll };
 
-// Same rules as src/scan.js: which folders are skipped, which files are read, and how big a file may be.
-export const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.nuxt', '.output', '.vercel', '.turbo', 'coverage', 'vendor', '.venv', '__pycache__', '.cache']);
-export const TEXT = /\\.(c|m)?(j|t)sx?$|\\.vue$|\\.svelte$|\\.astro$|\\.py$|\\.sql$|\\.json$|\\.ya?ml$|\\.toml$|\\.html$|\\.md$|\\.txt$|\\.sh$|\\.rules$|\\.tf$|(^|\\/)\\.env(\\.[a-z]+)?$/i;
+// Same rules as src/scan.js, copied from it at build time: which folders are skipped, which files are read, and how big a file may be.
+export const SKIP_DIRS = new Set(${JSON.stringify([...SKIP_DIRS])});
+export const TEXT = ${TEXT};
 export const MAX_BYTES = 1_000_000;
 
 export const skipped = (path) => path.split('/').some((part) => SKIP_DIRS.has(part));
@@ -93,10 +95,10 @@ export function scanFiles({ files, tracked, paths, deps, pkg, sql, usesSupabase,
   const findings = rules.flatMap((rule) =>
     rule.run(ctx).map((hit) => ({
       id: rule.id,
-      severity: rule.severity,
-      title: rule.title,
-      forecast: rule.forecast,
-      fix: rule.fix,
+      severity: hit.severity ?? rule.severity,
+      title: hit.title ?? rule.title,
+      forecast: hit.forecast ?? rule.forecast,
+      fix: hit.fix ?? rule.fix,
       file: hit.file,
       line: hit.line,
       detail: hit.detail,
@@ -148,8 +150,10 @@ const LAUNCH_UNTIL = '2026-12-07T08:00:00Z'; // same as scripts/build-site.js an
 const solo = TRACKS.flatMap((t) => t.plans).find((p) => p.id === 'solo');
 // The same switches as scripts/build-site.js: SIGSHIP_CLOUD_ON_SALE=0 (or SIGSHIP_ON_SALE=0) takes Cloud off this page too.
 const CLOUD_ON = process.env.SIGSHIP_ON_SALE !== '0' && process.env.SIGSHIP_CLOUD_ON_SALE !== '0';
+// Solo monthly has the Solo Founder welcome offer instead of the launch discount (scripts/build-site.js); SIGSHIP_FOUNDER_OFFER=0 drops it.
+const FOUNDER_ON = CLOUD_ON && process.env.SIGSHIP_FOUNDER_OFFER !== '0';
 
-const DESC = 'Pick your project folder or a zip and get a Ready or Fix-first verdict in seconds. The 17 checks run in your browser. Nothing is uploaded.';
+const DESC = `Pick your project folder or a zip and get a Ready or Fix-first verdict in seconds. The ${RULES.length} checks run in your browser. Nothing is uploaded.`;
 
 const PAGE_CSS = `
 .ck { max-width: 52rem; margin: 0 auto; display: grid; gap: 20px; }
@@ -223,7 +227,7 @@ function body() {
 <section class="page-hero"><div class="grid-bg"></div><div class="glow" style="--c:var(--teal)"></div><div class="in">
 <div class="eyebrow" style="--c:var(--teal)"><i></i>Free · runs in your browser</div>
 <h1 class="display">Check your app without installing anything.</h1>
-<p class="lede">${T('Pick your project folder or a zip of it. We read it right here in this tab, and nothing leaves your computer.', 'Pick the repo folder or a zip of it. The 17 checks run in a Web Worker in this tab. No upload, and no request after the page loads.')}</p>
+<p class="lede">${T('Pick your project folder or a zip of it. We read it right here in this tab, and nothing leaves your computer.', `Pick the repo folder or a zip of it. The ${RULES.length} checks run in a Web Worker in this tab. No upload, and no request after the page loads.`)}</p>
 </div></section>
 <section class="sec sec-tight"><div class="wrap">
 <style>${PAGE_CSS}</style>
@@ -258,13 +262,13 @@ function body() {
 <h3 data-up-head>Found problems? Keep them from coming back.</h3>
 <p class="sub" data-up-sub></p>
 <ul class="lock">
-<li><i>＋</i><span><b>${PRO_PACK} more checks</b> this free scan did not run: open Firebase rules, public storage buckets, routes that change data with no login, payment webhooks beyond Stripe, weak session cookies and more.</span></li>
+<li><i>＋</i><span><b>${PRO_PACK} more checks</b> this free scan did not run: public storage buckets, routes that change data with no login, payment webhooks beyond Stripe, Next.js versions with known holes, weak session cookies and more.</span></li>
 <li><i>🌙</i><span><b>Checked every night</b>, so you know a fix held. Team and Agency also check again after every push.</span></li>
 <li><i>🔔</i><span><b>An email the night your app turns NO-GO</b>, so a new problem never sits unnoticed.</span></li>
 <li><i>🏅</i><span><b>A live badge</b> (Checked daily) on your site that pauses itself if your app stays NO-GO for a day.</span></li>
 </ul>
 <div class="ck-acts">${CLOUD_ON ? `<a class="btn btn-primary" href="/buy/solo?from=check">Start Cloud Solo · from ${solo.price}/mo</a><a class="btn btn-ghost" href="/buy/pro?from=check">Or buy Pro once</a>` : '<a class="btn btn-primary" href="/buy/pro?from=check">Buy Pro once</a>'}<a class="btn btn-ghost" href="/pricing/#plans">Compare</a></div>
-<p class="deal" data-until="${LAUNCH_UNTIL}">Launch week: 50% off every plan with code LAUNCH50 until Sunday 6 December.</p>
+<p class="deal" data-until="${LAUNCH_UNTIL}">Launch week: 50% off every plan with code LAUNCH50 until Sunday 6 December${FOUNDER_ON ? '<span data-founder> (Solo monthly has its own founder offer)</span>' : ''}.</p>
 <p class="free">The fix prompt below stays free and open source. Paying adds more checks${CLOUD_ON ? ', and SIGSHIP keeping watch every night' : ''}.</p>
 </div>
 <div class="ck-fb" data-feedback>

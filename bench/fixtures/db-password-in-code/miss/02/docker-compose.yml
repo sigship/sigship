@@ -1,0 +1,6 @@
+services:
+  db:
+    image: postgres:17
+  api:
+    environment:
+      DATABASE_URL: postgres://<<SPLIT>>postgres:postgres@db:5432/app

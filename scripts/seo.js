@@ -82,7 +82,17 @@ export const CHECK_EXTRA = {
   'secret-in-code': {
     seoTitle: 'API key or secret found in your code: how to fix it',
     plain: 'A secret key (a password that lets your app use a paid service, like OpenAI or Stripe) is written directly in your code. Anyone who can see the code, or the JavaScript your site sends to visitors, can copy it and use it on your bill.',
-    faq: [['How do I know if my API key is exposed?', 'If the key is written in a file that ships to the browser, or in a public GitHub repo, treat it as exposed. SIGSHIP points to the file and line, without printing the key itself.'], ['Is deleting the key from my code enough?', 'No. Once a key has been exposed, copies may already exist. Create a new key in the provider\'s dashboard, delete the old one, and keep the new one in a server-side environment variable.']],
+    faq: [['How do I know if my API key is exposed?', 'If the key is written in a file that ships to the browser, or in a public GitHub repo, treat it as exposed. SIGSHIP points to the file and line, without printing the key itself.'], ['Is deleting the key from my code enough?', 'No. Once a key has been exposed, copies may already exist. Create a new key in the provider\'s dashboard, delete the old one, and keep the new one in a server-side environment variable.'], ['What about a key in .env.example or the README?', 'Those files are copied and read by everyone, so a real-looking key there is reported too, as a milder SEV-3. Obvious placeholders such as your-key-here or sk-xxxx are left alone.']],
+  },
+  'private-key-in-code': {
+    seoTitle: 'Private key committed to git: what to do now',
+    plain: 'A private key is a long secret that proves your server is who it says it is, such as the key a Firebase service account or a sign-in provider gives you. It is saved in your project, so anyone with a copy of the code can act as your server.',
+    faq: [['What does a private key look like?', 'A block of text that starts with -----BEGIN PRIVATE KEY----- (or RSA, EC or OPENSSH PRIVATE KEY), often inside a JSON file such as serviceAccountKey.json. SIGSHIP points to the file and line without printing the key.'], ['Is deleting the file enough?', 'No. Git keeps every old version, so the key stays in the history. Revoke the key in the provider\'s console, create a new one, and keep it in a server environment variable or a secret manager.'], ['What about the public key?', 'A public key is meant to be shared and is fine to commit. Only the private half has to stay secret.']],
+  },
+  'db-password-in-code': {
+    seoTitle: 'Database password in your code: how to fix it',
+    plain: 'Your code contains a database address with the password written inside it, such as postgresql://user:password@host. Anyone who can read the code can connect to your database directly and read or delete everything, skipping every check your app makes.',
+    faq: [['Where should the connection string go instead?', 'In an environment variable, usually DATABASE_URL, set in your host\'s dashboard and read only by server code. Keep it out of the code and out of git.'], ['Is a database on my own computer a problem?', 'No. Addresses like localhost, or a docker compose service such as db, are only reachable from your machine, so SIGSHIP leaves them alone.'], ['Do I need to change the password?', 'Yes. Once it has been in the code, assume someone has it. Change it in your database provider\'s dashboard, then update the environment variable.']],
   },
   'env-file-committed': {
     seoTitle: '.env file committed to git: how to remove it safely',
@@ -94,10 +104,25 @@ export const CHECK_EXTRA = {
     plain: 'Some setting names start with a word like NEXT_PUBLIC_ or VITE_, which tells your build tool to copy the value into the website every visitor downloads. A secret with one of those names is public, even if it looks hidden.',
     faq: [['Which prefixes make a variable public?', 'Common ones are NEXT_PUBLIC_ in Next.js, VITE_ in Vite, PUBLIC_ in SvelteKit and Astro, REACT_APP_ in Create React App, and EXPO_PUBLIC_ in Expo. Only values that are safe for anyone to see should use them.'], ['Is the Supabase anon key safe to make public?', 'It is designed to be public, but only if row level security is on for every table. Your service role key must never be public.']],
   },
+  'bundle-config-secret': {
+    seoTitle: 'Secret copied into your app by Vite, Expo or Next.js config',
+    plain: 'Your build settings copy a secret key into the files every visitor downloads. Vite\'s define, Expo\'s extra and the env setting in next.config all paste values straight into the app, so a key that was safe on the server ends up public.',
+    faq: [['Why is the key public if it comes from an environment variable?', 'The build reads the variable on your computer and writes its value into the JavaScript, or the app bundle, that ships to users. Anyone can open that file and find the key.'], ['How do Gemini and AI Studio apps get this wrong?', 'Some templates add GEMINI_API_KEY to Vite\'s define block so browser code can call Gemini. That puts the key in the bundle. Call Gemini from a small server route instead.'], ['What can stay in the build config?', 'Values that are public by design, such as your app version, a Supabase anon key, a publishable Stripe key or a maps key restricted to your domain.']],
+  },
   'ai-key-in-browser': {
     seoTitle: 'OpenAI or Anthropic API key exposed in the browser: fix it',
     plain: 'Your app calls an AI service like OpenAI straight from the visitor\'s browser, which means your AI key is sent to every visitor. Anyone can copy it from their browser and run up your bill.',
     faq: [['Why is calling OpenAI from the frontend dangerous?', 'Anything the browser can use, the visitor can read. Your key shows up in the browser\'s developer tools, and a stranger can use it for their own projects.'], ['What is the safe way to call an AI API?', 'Create a small server route (or edge function) that keeps the key, checks who is asking, limits how often they can ask, and calls the AI service for them.']],
+  },
+  'supabase-admin-in-browser': {
+    seoTitle: 'Supabase service role key in browser code: fix it now',
+    plain: 'Browser code uses Supabase\'s admin (service role) key, or calls supabase.auth.admin, which only works with that key. The admin key skips every row level security rule, and anything in browser code can be read by every visitor.',
+    faq: [['What is the difference between the anon key and the service role key?', 'The anon (publishable) key is meant for the browser and is limited by your row level security rules. The service role (secret) key ignores those rules and must only be used on a server.'], ['How do I run admin actions, like deleting a user?', 'Put them in an edge function or server route that checks the caller is an admin, and call that from the browser. Keep the service role key in the server\'s environment only.'], ['I removed the key from the code. Am I done?', 'Not yet. Rotate it in the Supabase dashboard, because it has already shipped to browsers. Then give the new key only to server code.']],
+  },
+  'signing-secret-fallback': {
+    seoTitle: 'JWT or session secret with a fallback in the code',
+    plain: 'The secret that signs your login tokens or session cookies has a backup value written in the code, like process.env.JWT_SECRET || "dev-secret". If the real setting is ever missing, your app quietly uses the value anyone can read in the code, and then anyone can make a valid login for any account.',
+    faq: [['What is a signing secret?', 'A private value your server uses to stamp login tokens and cookies, so it can tell real ones from fakes. Whoever knows it can make tokens your server accepts.'], ['Why not keep a default for local development?', 'Because the same code runs in production. Put the development value in your local .env file instead, and make the server stop at start-up when the secret is missing.'], ['Does this apply to Flask and Django too?', 'Yes. A literal app.secret_key, or a SECRET_KEY with a default in os.environ.get, is the same problem.']],
   },
   'rls-missing': {
     seoTitle: 'Supabase table without row level security (RLS): fix it',
@@ -107,7 +132,12 @@ export const CHECK_EXTRA = {
   'rls-open-write': {
     seoTitle: 'Supabase RLS policy set to true: anyone can write your data',
     plain: 'Your table has a lock (row level security), but one of its rules says "yes" to everyone. That means a stranger can add, change or delete your data.',
-    faq: [['What does "using (true)" mean in a policy?', 'It means the rule always passes, for everyone, including people who are not logged in. It turns the lock into an open door.'], ['What should the policy say instead?', 'Usually that the logged-in person owns the row, such as auth.uid() = user_id, for both reading and writing.']],
+    faq: [['What does "using (true)" mean in a policy?', 'It means the rule always passes, for everyone, including people who are not logged in. It turns the lock into an open door.'], ['What should the policy say instead?', 'Usually that the logged-in person owns the row, such as auth.uid() = user_id, for both reading and writing.'], ['What about a waitlist or contact form?', 'A public form needs anyone to be able to add a row, so a policy that only allows adding to a table like waitlist or contact is reported as a milder SEV-3. Keep reading, changing and deleting closed, and limit what can be added.']],
+  },
+  'firebase-open-rules': {
+    seoTitle: 'Firebase rules open to anyone (test mode): how to lock them',
+    plain: 'Firebase security rules decide who can read and change your database and files. Yours let anyone in, signed in or not, often because the test-mode rule from setup is still there. Anyone who finds your project can read, change or delete your data.',
+    faq: [['What is Firebase test mode?', 'A starter rule that allows everything until a date (allow read, write: if request.time < timestamp.date(...)), so you can build quickly. It is meant to be replaced before launch.'], ['What should the rules say instead?', 'Tie each collection to the signed-in user, for example allow read, write: if request.auth != null && request.auth.uid == userId; for documents under /users/{userId}. Then deploy the rules.'], ['Can I keep some data public?', 'Yes. Read-only public data, such as a product catalogue, is fine. SIGSHIP leaves a public read of one collection alone and reports rules that let anyone write, or read everything.']],
   },
   'stripe-webhook-unverified': {
     seoTitle: 'Stripe webhook not verified: how to check the signature',
@@ -119,6 +149,16 @@ export const CHECK_EXTRA = {
     plain: 'Text someone types into your app is being glued straight into a database command. A person can type something crafted that your database runs as a command of its own, such as reading or deleting data. This is called SQL injection.',
     faq: [['What is SQL injection?', 'A way to trick a database into running commands by typing them into a form or a link. It happens when an app builds database commands by joining text together.'], ['How do I prevent SQL injection?', 'Use parameterised queries, where the command and the values are sent separately, or a query builder that does it for you. Never build SQL with template strings.']],
   },
+  'shell-command-from-request': {
+    seoTitle: 'Command injection: user input in exec or os.system',
+    plain: 'Your server runs a shell command and pastes in text that came from a request, such as a file name or a web address. Someone can send a value with extra commands hidden in it, and your server runs those too. This is called command injection.',
+    faq: [['What is command injection?', 'Tricking a server into running commands by hiding them in input, for example a file name like photo.jpg; rm -rf ~. It happens when an app builds a shell command by joining text together.'], ['How do I fix it in Node?', 'Use execFile or spawn with the program and an array of arguments, and no shell. Check each value against a list of allowed values first.'], ['And in Python?', 'Call subprocess.run with a list of arguments and without shell=True, and never pass an f-string to os.system.']],
+  },
+  'debug-mode-public': {
+    seoTitle: 'Flask debug=True on a public server: why it is dangerous',
+    plain: 'Your server runs with its debugger switched on and listens on every network address. Flask\'s debugger, and Node\'s inspector, let whoever can reach them run their own code on your server, with access to every key it holds.',
+    faq: [['Why is debug mode dangerous on a live server?', 'Flask\'s debug mode shows an interactive console on every error page. Anyone who triggers an error can type code into it, and it runs on your server.'], ['How do I keep debugging on my own computer?', 'Read the setting from the environment, for example debug=os.environ.get("FLASK_DEBUG") == "1", set it only locally, and run the live app with a server such as gunicorn.'], ['What does 0.0.0.0 mean?', 'Listen on every network address, so other machines can connect. Hosts like Replit and Docker need it, which is why debug mode there is open to the internet.']],
+  },
   'ai-route-no-rate-limit': {
     seoTitle: 'AI API route with no rate limit: how to cap your AI bill',
     plain: 'Your app has a feature that calls a paid AI service, and nothing limits how often it can be used. One script left running overnight can spend hundreds or thousands of dollars of your credit.',
@@ -128,6 +168,11 @@ export const CHECK_EXTRA = {
     seoTitle: 'Admin role stored in localStorage: why it is unsafe',
     plain: 'Your app decides who is an admin using a value kept in the visitor\'s own browser. Anyone can change that value in a few seconds and give themselves admin powers.',
     faq: [['Why is localStorage not safe for roles?', 'Visitors control everything in their browser, including localStorage. Anything stored there should be treated as something the user typed.'], ['Where should user roles live?', 'In your database, checked by your server or by database rules every time someone tries a protected action.']],
+  },
+  'browser-grants-paid-access': {
+    seoTitle: 'Premium plan or admin role set from the browser',
+    plain: 'Your browser code switches on a paid plan, adds credits or makes someone an admin by writing straight to the database. Anything the browser can do, a visitor can do too, from the browser\'s developer tools, without paying.',
+    faq: [['How should the upgrade happen after a payment?', 'On the server. Your payment provider tells your server the payment went through (a webhook), and the server sets the plan. The browser only shows the result.'], ['My database rules block that write. Is it fine?', 'Then the line fails for your paying customers too, and their upgrade never happens. Move it to the webhook either way.'], ['Which fields count?', 'Fields such as is_premium, plan, tier, subscription_status and credits, and a role set to admin.']],
   },
   'unsanitized-html': {
     seoTitle: 'Raw HTML rendered with dangerouslySetInnerHTML: XSS risk',
@@ -143,6 +188,26 @@ export const CHECK_EXTRA = {
     seoTitle: 'Passwords or tokens written to logs: how to fix it',
     plain: 'Your app may be writing a password or secret key into its logs, the running notes your server keeps. More people and tools can usually read logs than your database.',
     faq: [['Why are secrets in logs a problem?', 'Logs are copied to hosting dashboards and log services, kept for a long time and shared with teammates, so a secret in a log spreads quietly.'], ['What should I log instead?', 'That the action happened, and maybe who did it, but never the password, token or key itself.']],
+  },
+  'api-input-unchecked': {
+    seoTitle: 'API route saves request data without validation',
+    plain: 'One of your API routes takes what the browser sends and saves it in the database without checking it first. A request with a missing field, a huge text or the wrong type of value goes straight in and can break pages for other users.',
+    faq: [['What is input validation?', 'Checking that each field a request sends is there, has the right type and is not too long, before you use it. Anything else gets a 400 error.'], ['What is the easiest way to add it?', 'Describe the request body with a schema library such as zod or valibot and parse the request with it. Your AI tool can write the schema from your table.'], ['Does this block launch?', 'No, it is SEV-3. On its own it is not a hole, but it is a common cause of broken data in new apps, and it makes other mistakes easier to abuse.']],
+  },
+  'no-privacy-policy': {
+    seoTitle: 'No privacy policy for an app that collects emails',
+    plain: 'Your app collects personal data, through sign-up, an email field or analytics, and has no privacy policy. App stores, payment providers and privacy laws in places like the EU and California expect one.',
+    faq: [['Do I need a privacy policy for a small app?', 'If people sign up, leave an email or are counted by analytics, yes. Most app stores and payment providers ask for a link to it.'], ['What should it say?', 'What you collect, why, which services process it (your database, email and analytics providers), how long you keep it, and how someone can delete their account.'], ['How does SIGSHIP decide I have one?', 'Any page, file or link with privacy in its name or text counts, including a link to a policy hosted elsewhere.']],
+  },
+  'placeholder-metadata': {
+    seoTitle: 'Default "Vite + React" or "v0 App" title still on your site',
+    plain: 'Your app still uses the title, description, preview picture or icon from the template it was built with, such as "Vite + React + TS", "v0 App" or the builder\'s logo. That is what people see in their browser tab and when you share the link.',
+    faq: [['Where do I change the title and preview?', 'In index.html for Vite and similar apps (the title tag and the og: meta tags), or in the metadata export in app/layout.tsx for Next.js.'], ['What is an og:image?', 'The picture shown when your link is shared on social media or in chat apps. Use one that shows your product, 1200 by 630 pixels.'], ['Does it matter for search?', 'Yes. Search engines show your title and description, so a template default makes your app harder to find.']],
+  },
+  'build-ignores-errors': {
+    seoTitle: 'Next.js ignoreBuildErrors: true lets broken code ship',
+    plain: 'Your Next.js settings tell the build to skip the TypeScript check, so code with type errors still goes live. A type error is often a real bug, such as a missing field or a wrong kind of value, that the build would have caught.',
+    faq: [['Why do AI tools turn this on?', 'Templates such as v0 set typescript.ignoreBuildErrors so the first build always passes. It hides problems instead of fixing them.'], ['How do I fix the errors it was hiding?', 'Remove the setting, run next build, and paste the errors into your AI tool. Most are small and quick to fix.']],
   },
   'no-error-boundary': {
     seoTitle: 'React app with no error boundary: avoid the white screen',

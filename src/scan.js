@@ -8,7 +8,9 @@ import { scanFiles, verdict } from './engine.js';
 export { verdict };
 
 export const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.nuxt', '.output', '.vercel', '.turbo', 'coverage', 'vendor', '.venv', '__pycache__', '.cache']);
-export const TEXT = /\.(c|m)?(j|t)sx?$|\.vue$|\.svelte$|\.astro$|\.py$|\.sql$|\.json$|\.ya?ml$|\.toml$|\.html$|\.md$|\.txt$|\.sh$|\.rules$|\.tf$|\.lock$|(^|\/)\.env(\.[a-z]+)?$/i;
+// Code and config, plus files that carry secrets or settings without a code extension: every .env variant
+// (.env.production.local too), Prisma schemas, private key files, Netlify and Cloudflare _headers, .replit and Dockerfile.
+export const TEXT = /\.(c|m)?(j|t)sx?$|\.vue$|\.svelte$|\.astro$|\.py$|\.sql$|\.json$|\.ya?ml$|\.toml$|\.html$|\.md$|\.txt$|\.sh$|\.rules$|\.tf$|\.lock$|\.prisma$|\.(pem|key|p8)$|(^|\/)\.env(\.[a-z]+)*$|(^|\/)(_headers|\.replit|Dockerfile)$/i;
 const MAX_BYTES = 1_000_000;
 
 const toPosix = (p) => p.split(sep).join('/');

@@ -1,0 +1,1 @@
+Dockerfile starts flask with --debug on every address

@@ -1,0 +1,1 @@
+Real-shaped key in .env.example (reported at SEV-3 as a real-looking key in a template file)

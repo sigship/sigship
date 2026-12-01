@@ -49,10 +49,23 @@ export function listCases(id) {
   return out;
 }
 
+// Fake keys in the fixtures carry <<SPLIT>> after their prefix, so secret scanners (GitHub push protection) do not
+// take them for real keys. The marker comes out in the temporary copy, so the scanner sees the key as written.
+const SPLIT = '<<SPLIT>>';
+function unsplit(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) { unsplit(p); continue; }
+    const text = readFileSync(p, 'utf8');
+    if (text.includes(SPLIT)) writeFileSync(p, text.split(SPLIT).join(''));
+  }
+}
+
 function scanCase(folder) {
   const tmp = mkdtempSync(join(tmpdir(), 'sigship-bench-'));
   try {
     cpSync(folder, tmp, { recursive: true });
+    unsplit(tmp);
     return scan(tmp);
   } finally {
     rmSync(tmp, { recursive: true, force: true });

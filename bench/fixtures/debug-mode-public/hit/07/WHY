@@ -1,0 +1,1 @@
+Dockerfile sets FLASK_DEBUG=1 and runs on 0.0.0.0

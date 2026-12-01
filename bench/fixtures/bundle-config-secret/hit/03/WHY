@@ -1,0 +1,1 @@
+define reads OPENAI_API_KEY from process.env

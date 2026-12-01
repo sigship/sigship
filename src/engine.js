@@ -84,15 +84,17 @@ export function sortFindings(findings) {
   return findings.sort((a, b) => a.severity - b.severity || a.file.localeCompare(b.file) || a.line - b.line);
 }
 
+// A hit may carry its own severity, title, forecast and fix when one case of a check is milder than the rest,
+// such as a sign-up form table that anyone may add rows to. Everything else comes from the check.
 export function runRules(rules, ctx) {
   return sortFindings(
     rules.flatMap((rule) =>
       rule.run(ctx).map((hit) => ({
         id: rule.id,
-        severity: rule.severity,
-        title: rule.title,
-        forecast: rule.forecast,
-        fix: rule.fix,
+        severity: hit.severity ?? rule.severity,
+        title: hit.title ?? rule.title,
+        forecast: hit.forecast ?? rule.forecast,
+        fix: hit.fix ?? rule.fix,
         file: hit.file,
         line: hit.line,
         detail: hit.detail,

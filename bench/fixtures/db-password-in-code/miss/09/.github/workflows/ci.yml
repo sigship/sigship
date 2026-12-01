@@ -1,0 +1,7 @@
+jobs:
+  test:
+    services:
+      postgres:
+        image: postgres:17
+    env:
+      DATABASE_URL: postgres://<<SPLIT>>postgres:postgres@localhost:5432/test

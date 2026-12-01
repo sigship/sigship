@@ -40,7 +40,7 @@ through demo apps. Everything stops for `prefers-reduced-motion`, and every elem
 
 ## Where the words come from
 
-- The 17 checks, their titles and fixes: `src/rules.js`, with the short card lines in `scripts/checks-copy.js`.
+- The checks, their titles and fixes: `src/rules.js`, with the short card lines in `scripts/checks-copy.js` and the plain explanations in `scripts/seo.js`.
 - Plans and prices: `scripts/pricing.js`. Lookout notices: `scripts/lookout.js` (every notice has a source).
 - The changelog and releases pages: `CHANGELOG.md`. The hero's findings: the pinned capture in `scripts/home/demo-run.json`.
 - Guides, glossary, per-check explanations and structured data: `scripts/seo.js`.

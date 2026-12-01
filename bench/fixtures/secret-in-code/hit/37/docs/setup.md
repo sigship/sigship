@@ -1,0 +1,3 @@
+Use this key for the seed script:
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3ZXJ0eXVpb3Bhc2RmZ2giLCJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNzMwMDAwMDAwLCJleHAiOjIwNDU1NzYwMDB9.2Qto9ZdiXTeMNoeOsX8J13IRXK3gJARyM9TXMHIVerl

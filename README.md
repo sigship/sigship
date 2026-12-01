@@ -40,7 +40,7 @@ No signup, no telemetry, no runtime dependencies. The free tool never touches th
 ## What you get
 
 ```text
-SIGSHIP read 6 files in 22 ms, ran 17 checks
+SIGSHIP read 6 files in 22 ms, ran 30 checks
 
 Postmortem, written before the outage. Worst first.
 
@@ -212,30 +212,45 @@ Claude Code: `claude plugin marketplace add sigship/sigship`, then `claude plugi
 
 ## What it checks
 
-17 checks, chosen for how AI-built apps actually fail. Each links to a page with what goes wrong and how to fix it.
+30 checks, chosen for how AI-built apps actually fail: Lovable, Bolt, v0, Replit, AI Studio and Cursor projects, on Supabase, Firebase, Next.js, Vite, Expo, Express, Hono, Flask and FastAPI. Each links to a page with what goes wrong and how to fix it.
 
 **SEV-1: blocks launch, exposes data or money**
 [Live secret in code](https://sigship.dev/checks/secret-in-code/) ·
+[Committed private key](https://sigship.dev/checks/private-key-in-code/) ·
+[Database password in code](https://sigship.dev/checks/db-password-in-code/) ·
 [Committed `.env`](https://sigship.dev/checks/env-file-committed/) ·
 [Server secret with a browser-visible name](https://sigship.dev/checks/public-env-secret/) ·
+[Secret copied into the bundle by the build config](https://sigship.dev/checks/bundle-config-secret/) ·
 [AI key in the browser](https://sigship.dev/checks/ai-key-in-browser/) ·
+[Supabase admin key in the browser](https://sigship.dev/checks/supabase-admin-in-browser/) ·
+[Login secret with a fallback in code](https://sigship.dev/checks/signing-secret-fallback/) ·
 [Table with no row level security](https://sigship.dev/checks/rls-missing/) ·
 [Policy that lets anyone write](https://sigship.dev/checks/rls-open-write/) ·
+[Firebase rules open to anyone](https://sigship.dev/checks/firebase-open-rules/) ·
 [Unverified Stripe webhook](https://sigship.dev/checks/stripe-webhook-unverified/) ·
-[User input in SQL](https://sigship.dev/checks/sql-string-concat/)
+[User input in SQL](https://sigship.dev/checks/sql-string-concat/) ·
+[User input in a shell command](https://sigship.dev/checks/shell-command-from-request/) ·
+[Debugger on in a public server](https://sigship.dev/checks/debug-mode-public/)
 
 **SEV-2: blocks launch, abuse is easy**
 [AI route with no rate limit](https://sigship.dev/checks/ai-route-no-rate-limit/) ·
 [Admin role in `localStorage`](https://sigship.dev/checks/role-in-local-storage/) ·
+[Paid plan or admin role set by the browser](https://sigship.dev/checks/browser-grants-paid-access/) ·
 [Unsanitised HTML](https://sigship.dev/checks/unsanitized-html/)
 
 **SEV-3: reported, blocks only with `--strict`**
 [Wildcard CORS](https://sigship.dev/checks/cors-wildcard/) ·
 [Secret in logs](https://sigship.dev/checks/secret-in-logs/) ·
+[API saves unchecked input](https://sigship.dev/checks/api-input-unchecked/) ·
+[No privacy policy](https://sigship.dev/checks/no-privacy-policy/) ·
+[Template title or preview left in](https://sigship.dev/checks/placeholder-metadata/) ·
+[Build ignores type errors](https://sigship.dev/checks/build-ignores-errors/) ·
 [No error boundary](https://sigship.dev/checks/no-error-boundary/) ·
 [No error tracking](https://sigship.dev/checks/no-error-tracking/) ·
 [No tests](https://sigship.dev/checks/no-tests/) ·
 [No lockfile](https://sigship.dev/checks/no-lockfile/)
+
+A real-looking key in `.env.example` or a README, and a policy that only lets anyone add rows to a sign-up or contact form table, are reported at SEV-3 under their check.
 
 ## Privacy
 

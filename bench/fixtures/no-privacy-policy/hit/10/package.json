@@ -1,0 +1,8 @@
+{
+  "name": "app",
+  "dependencies": {
+    "next": "16.0.7",
+    "react": "19.2.0",
+    "@vercel/analytics": "^1.5.0"
+  }
+}

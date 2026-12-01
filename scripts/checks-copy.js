@@ -1,4 +1,4 @@
-// How the 17 checks are grouped and worded on the site. Titles and fixes come from src/rules.js; these are the short card lines.
+// How the checks are grouped and worded on the site. Titles and fixes come from src/rules.js; these are the short card lines.
 export const LEVEL = {
   1: { label: 'Fix now', dev: 'SEV-1', c: 'stop' },
   2: { label: 'Fix soon', dev: 'SEV-2', c: 'warn' },
@@ -21,6 +21,19 @@ export const CARD = {
   'env-file-committed': ['keys', 'Your .env file is in the repo, so every password in it is public.', 'Remove .env from git, add it to .gitignore, and rotate every value.'],
   'public-env-secret': ['keys', 'A NEXT_PUBLIC_ or VITE_ name ships the secret to every visitor’s browser.', 'Drop the public prefix and move the call to a server route.'],
   'secret-in-logs': ['keys', 'Passwords end up in logs that more people can read than your database.', 'Log that it happened, never the value.'],
+  'private-key-in-code': ['keys', 'Anyone with the repo can act as your server or your Firebase admin.', 'Revoke the key, make a new one, and keep it in a secret store.'],
+  'db-password-in-code': ['keys', 'Anyone who reads the code can open your database directly.', 'Change the password and read DATABASE_URL from the environment.'],
+  'bundle-config-secret': ['keys', 'Your build pastes a secret key into the app every visitor downloads.', 'Take it out of the build config and call the API from a server route.'],
+  'supabase-admin-in-browser': ['keys', 'The key that skips every database rule is in your browser code.', 'Move admin calls to an edge function and rotate the key.'],
+  'signing-secret-fallback': ['login', 'If one setting goes missing, anyone can forge a login for any account.', 'Remove the fallback and stop the server when the secret is missing.'],
+  'firebase-open-rules': ['data', 'Anyone can read, change or delete your Firebase data.', 'Tie every rule to the signed-in user, then deploy the rules.'],
+  'api-input-unchecked': ['data', 'Junk or oversized requests go straight into your database.', 'Check every request body with a schema such as zod.'],
+  'browser-grants-paid-access': ['payments', 'Anyone can give themselves Premium from the browser console.', 'Set plans and credits only in your payment webhook.'],
+  'shell-command-from-request': ['web', 'A crafted file name runs commands on your server.', 'Use execFile with a list of arguments, never a shell string.'],
+  'debug-mode-public': ['web', 'An error page gives strangers a console on your server.', 'Turn the debugger off outside your own computer.'],
+  'no-privacy-policy': ['ops', 'App stores and payment providers ask for a privacy policy you do not have.', 'Add a /privacy page and link it from sign-up.'],
+  'placeholder-metadata': ['ops', 'Your shared link still says “Vite + React” or shows the builder’s logo.', 'Set your own title, description and preview image.'],
+  'build-ignores-errors': ['ops', 'Code with type errors passes the build and goes live.', 'Remove ignoreBuildErrors and fix what next build reports.'],
   'rls-missing': ['data', 'Anyone with your public key can read every row in this table.', 'Turn on row level security and add an owner-only policy.'],
   'rls-open-write': ['data', 'The lock exists, but it’s set to “allow all”. Anyone can edit or delete.', 'Replace true with a real condition, like auth.uid() = user_id.'],
   'sql-string-concat': ['data', 'A crafted form entry becomes a database command.', 'Use a parameterised query. Never build SQL with template strings.'],
