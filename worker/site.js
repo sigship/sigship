@@ -256,28 +256,87 @@ export async function peerPushBadge(env = {}, { fetch = globalThis.fetch } = {})
 // discount already applied, are used when set. With no page set, the visitor goes to the waitlist for that plan.
 // Each click is counted: one data point in Workers Analytics Engine (BUY_CLICKS) and one log line, holding the plan,
 // which page was used, the visitor's country and the host of the page that sent them. Never the IP address.
-const BUY_PLANS = new Set(['pro', 'business']);
+// Cloud plans (Solo, Team, Agency) are bought the same way: /buy/solo is yearly billing, /buy/solo-monthly is monthly.
+// Secrets: CHECKOUT_SOLO and CHECKOUT_SOLO_MONTHLY (plus _LAUNCH versions in launch week). When a Cloud plan has no
+// checkout page, CLOUD_SIGNUP_URL (the Cloud app's sign-up, which starts the 14-day trial) is used, with ?plan= and
+// ?billing= added. With neither, the visitor goes to the waitlist, so nothing breaks before the secrets are set.
+// ?from=<place> on the link (check, cli, pricing, home, badge) says which button sold it. It is counted, never stored with a person.
+const BUY_PLANS = new Set(['pro', 'business', 'solo', 'team', 'agency', 'solo-monthly', 'team-monthly', 'agency-monthly']);
+const CLOUD_PLANS = new Set(['solo', 'team', 'agency']);
+const FROM = /^[a-z0-9-]{1,20}$/;
 const refHost = (request) => {
   try { return new URL(request?.headers?.get('referer') || '').host.slice(0, 100); } catch { return ''; }
 };
-export function buy(pathname, env = {}, { now = Date.now, request } = {}) {
-  const plan = pathname.slice('/buy/'.length).replace(/\/$/, '').toLowerCase();
-  if (!BUY_PLANS.has(plan)) return new Response('No such plan.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-  const key = plan.toUpperCase();
+const signup = (base, plan, billing) => {
+  try { const u = new URL(base); u.searchParams.set('plan', plan); u.searchParams.set('billing', billing); return u.toString(); } catch { return ''; }
+};
+export function buy(pathname, env = {}, { now = Date.now, request, search = '' } = {}) {
+  const slug = pathname.slice('/buy/'.length).replace(/\/$/, '').toLowerCase();
+  if (!BUY_PLANS.has(slug)) return new Response('No such plan.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  const [plan, monthly] = slug.split('-');
+  const billing = monthly ? 'monthly' : 'yearly';
+  const key = slug.toUpperCase().replace('-', '_');
   const launch = now() < LAUNCH_UNTIL ? env[`CHECKOUT_${key}_LAUNCH`] : '';
-  const target = launch || env[`CHECKOUT_${key}`] || `/waitlist/?plan=${plan}`;
-  const page = launch ? 'launch' : env[`CHECKOUT_${key}`] ? 'plain' : 'waitlist';
+  const cloud = CLOUD_PLANS.has(plan) && env.CLOUD_SIGNUP_URL ? signup(env.CLOUD_SIGNUP_URL, plan, billing) : '';
+  const target = launch || env[`CHECKOUT_${key}`] || cloud || `/waitlist/?plan=${plan}`;
+  const page = launch ? 'launch' : env[`CHECKOUT_${key}`] ? 'plain' : cloud ? 'signup' : 'waitlist';
   const country = String(request?.cf?.country || '').slice(0, 2);
   const from = refHost(request);
-  try { env.BUY_CLICKS?.writeDataPoint({ indexes: [plan], blobs: [plan, page, country, from], doubles: [1] }); } catch {}
-  if (request) console.log(JSON.stringify({ event: 'buy_click', plan, page, country, from }));
+  const place = new URLSearchParams(search).get('from') || '';
+  const src = FROM.test(place) ? place : '';
+  try { env.BUY_CLICKS?.writeDataPoint({ indexes: [plan], blobs: [slug, page, country, from, src], doubles: [1] }); } catch {}
+  if (request) console.log(JSON.stringify({ event: 'buy_click', plan: slug, page, country, from, src }));
   return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
+}
+
+// Feedback from the thumbs on /check/, the Feedback button on every page, the CLI and the dashboard.
+// One tap is enough: a rating (up or down) with no words and no email is kept. Words and an email are optional.
+// Kept as a row through WAITLIST_URL (plan "feedback") and counted in FEEDBACK (Workers Analytics Engine) when bound.
+// A comment with an email also goes to the support inbox, so a person can answer it.
+const RATINGS = new Set(['up', 'down', 'idea']);
+export async function feedback(request, env, { fetch = globalThis.fetch, now = Date.now } = {}) {
+  if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405);
+  let data;
+  try { ({ data } = await readForm(request)); } catch { return json({ error: 'Send it again.' }, 400); }
+  if (clean(data.website, 200)) return json({ ok: true });
+  const rating = clean(data.rating, 10).toLowerCase();
+  if (!RATINGS.has(rating)) return json({ error: 'Pick a rating.' }, 400);
+  const message = typeof data.message === 'string' ? data.message.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 2000) : '';
+  const raw = clean(data.email, 254).toLowerCase();
+  const email = EMAIL.test(raw) ? raw : '';
+  const source = SOURCES.has(clean(data.source, 10)) ? clean(data.source, 10) : 'site';
+  const page = clean(data.page, 200);
+  const verdictText = clean(data.verdict, 10);
+  const country = clean(request.headers.get('cf-ipcountry') ?? '', 4);
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  if (env.SUPPORT_LIMIT && ip) {
+    try { if (!(await env.SUPPORT_LIMIT.limit({ key: ip })).success) return json({ error: 'Thanks, we have it. Wait a minute before sending more.' }, 429); } catch {}
+  }
+  try { env.FEEDBACK?.writeDataPoint({ indexes: [rating], blobs: [rating, source, page.slice(0, 100), verdictText, country], doubles: [1] }); } catch {}
+  console.log(JSON.stringify({ event: 'feedback', rating, source, page: page.slice(0, 100), verdict: verdictText, words: message.length > 0 }));
+  let kept = Boolean(env.FEEDBACK);
+  if (env.WAITLIST_URL) {
+    const row = { email: cell(email), name: '', plan: 'feedback', tool: '', building: cell(`${rating}${verdictText ? ` (${verdictText})` : ''}: ${message}`.slice(0, 1000)), link: cell(page), country, at: new Date(now()).toISOString() };
+    if (await store(row, env, fetch)) kept = true;
+  }
+  if (message && email && env.SUPPORT_MAIL && env.SUPPORT_INBOX) {
+    try {
+      const { EmailMessage } = await import('cloudflare:email');
+      const from = env.SUPPORT_SENDER || 'desk@sigship.dev';
+      const subject = `[feedback ${rating}] ${message.replace(/\s+/g, ' ').slice(0, 60)}`;
+      const text = `Feedback: ${rating}\nFrom ${email}\nPage ${page}\nVerdict ${verdictText || '-'}\n\n${message}`;
+      await env.SUPPORT_MAIL.send(new EmailMessage(from, env.SUPPORT_INBOX, mime({ from, fromName: 'SIGSHIP feedback', to: env.SUPPORT_INBOX, replyTo: email, subject, text, html: layout({ title: subject, preheader: message.slice(0, 80), eyebrow: 'Feedback', heading: rating === 'up' ? 'Someone liked it' : rating === 'down' ? 'Something to fix' : 'An idea', body: `${paragraphs(message)}${details([['From', email], ['Page', page], ['Verdict', verdictText], ['Country', country]])}`, footerNote: 'Sent from the SIGSHIP feedback button.' }), messageId: `fb-${now()}` })));
+      kept = true;
+    } catch {}
+  }
+  return kept ? json({ ok: true }) : json({ error: 'We could not save that just now. Email support@sigship.dev.' }, 502);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env, { request });
+    if (url.pathname.startsWith('/buy/')) return buy(url.pathname, env, { request, search: url.search });
+    if (url.pathname === '/api/feedback') return feedback(request, env);
     if (url.pathname === '/api/waitlist') return waitlist(request, env);
     if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/lookout') return lookout(request, env);

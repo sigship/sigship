@@ -77,6 +77,8 @@ function init() {
       ? 'Ready (a GO) means these checks found nothing that blocks launch. It does not prove the app is safe.'
       : 'Fix first (a NO-GO) means at least one finding would block launch. Fix those, then check again.';
     renderFindings(result.findings);
+    paintUpsell(v.go, result.counts, result.findings.length);
+    resetFeedback(v.go ? 'GO' : 'NO-GO');
     const prompt = toPrompt(result);
     $('[data-prompt]').textContent = prompt;
     for (const b of $$('[data-copy-fix]')) b.dataset.copy = prompt;
@@ -110,6 +112,31 @@ function init() {
         )
         .join('')}</div></div>`;
     }).join('');
+  }
+
+  // ---------- Upgrade panel: right after the scare, in the words of this result ----------
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  function paintUpsell(go, { sev1, sev2 }, total) {
+    const box = $('[data-upsell]');
+    if (!box) return;
+    // On a GO the badge step below carries the upgrade, so the panel stays out of the way.
+    box.hidden = go;
+    if (go) return;
+    const serious = sev1 + sev2;
+    $('[data-up-head]').textContent = `${plural(total, 'issue', 'issues')} found, ${plural(sev1, 'critical', 'critical')}.`;
+    $('[data-up-sub]').textContent = serious
+      ? `Fix ${serious === 1 ? 'it' : 'them'} with the free prompt below. Then make sure ${serious === 1 ? 'it stays' : 'they stay'} fixed, and catch what this free scan cannot see:`
+      : 'Nothing blocks launch, but there is more this free scan cannot see:';
+  }
+
+  // ---------- Feedback ----------
+  // The thumbs under the verdict are sent by site/app.js, never from here: this file stays off the network.
+  // All it hands over is the verdict word (GO or NO-GO), never a file, a finding or a path.
+  function resetFeedback(verdictText) {
+    const fb = $('[data-feedback]');
+    if (!fb) return;
+    fb.dataset.verdict = verdictText;
+    fb.dispatchEvent(new CustomEvent('sigship:reset'));
   }
 
   // ---------- Badge (same formula as scripts/badge-id.js and site/app.js) ----------

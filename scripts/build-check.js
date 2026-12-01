@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TRACKS } from './pricing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -137,6 +138,15 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const T = (plain, dev) => `<span class="s">${plain}</span><span class="d">${dev}</span>`;
 
 const TITLE = 'Check your app in the browser — SIGSHIP';
+// The upgrade panel under the verdict names the Pro pack's size and what it adds, from the one pricing source.
+const PRO_PACK = (() => {
+  const m = JSON.stringify(TRACKS).match(/Pro pack of (\d+) extra checks/);
+  if (!m) throw new Error('scripts/pricing.js no longer names the Pro pack size; update the upgrade panel in build-check.js.');
+  return Number(m[1]);
+})();
+const LAUNCH_UNTIL = '2026-12-07T08:00:00Z'; // same as scripts/build-site.js and worker/constants.js
+const solo = TRACKS.flatMap((t) => t.plans).find((p) => p.id === 'solo');
+
 const DESC = 'Pick your project folder or a zip and get a Ready or Fix-first verdict in seconds. The 17 checks run in your browser. Nothing is uploaded.';
 
 const PAGE_CSS = `
@@ -175,6 +185,23 @@ const PAGE_CSS = `
 .ck-empty { margin-top: 16px; color: var(--muted-foreground); font-size: .9rem; }
 .ck-code { margin-top: 16px; }
 .ck-code pre { max-height: 22rem; overflow: auto; }
+.ck-up { position: relative; margin-top: 22px; padding: 22px; border-radius: 18px; border: 1px solid color-mix(in oklab, var(--brand) 45%, var(--border)); background: linear-gradient(135deg, color-mix(in oklab, var(--brand) 14%, var(--surface)), var(--surface)); }
+.ck-up h3 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+.ck-up .lock { display: grid; gap: 8px; margin-top: 14px; padding: 0; list-style: none; }
+.ck-up .lock li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
+.ck-up .lock li i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: color-mix(in oklab, var(--brand) 25%, transparent); font-style: normal; font-size: .7rem; }
+.ck-up .deal { margin-top: 12px; color: var(--amber); font: 600 .8rem var(--mono); }
+.ck-up .free { margin-top: 10px; color: var(--muted-foreground); font-size: .78rem; }
+.ck-fb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); font-size: .9rem; }
+.ck-fb button.r { min-width: 44px; height: 40px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--foreground); font-size: 1.1rem; cursor: pointer; }
+.ck-fb button.r[aria-pressed="true"] { border-color: var(--sky); background: color-mix(in oklab, var(--sky) 18%, var(--surface-2)); }
+.ck-fb form { display: grid; gap: 8px; width: 100%; }
+.ck-fb textarea, .ck-fb input[type=email] { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--foreground); font: inherit; }
+.ck-fb .ok { color: var(--go); }
+.ck-fb form[hidden], .ck-up[hidden] { display: none; }
+.ck-ladder { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: .82rem; }
+.ck-ladder span { padding: 6px 10px; border-radius: 999px; background: var(--surface-2); }
+.ck-ladder span.now { outline: 1px solid var(--go); }
 .ck-embed { display: grid; gap: 12px; margin-top: 16px; }
 .ck-embed label { font-size: .8rem; font-weight: 600; }
 .ck-embed input { width: 100%; max-width: 420px; height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--foreground); font: 500 .95rem var(--mono); }
@@ -225,6 +252,26 @@ function body() {
 <div class="ck-verdict" data-verdict role="status"></div>
 <p class="ck-caveat" data-caveat></p>
 <div data-findings></div>
+<div class="ck-up" data-upsell>
+<h3 data-up-head>Found problems? Keep them from coming back.</h3>
+<p class="sub" data-up-sub></p>
+<ul class="lock">
+<li><i>＋</i><span><b>${PRO_PACK} more checks</b> this free scan did not run: open Firebase rules, public storage buckets, routes that change data with no login, payment webhooks beyond Stripe, weak session cookies and more.</span></li>
+<li><i>🌙</i><span><b>Checked every night</b>, and again on its own after you push a fix, so you know the fix worked.</span></li>
+<li><i>🔔</i><span><b>An alert the moment</b> a new problem or a new advisory hits your app.</span></li>
+<li><i>🏅</i><span><b>A live badge</b> (Checked daily) on your site that switches off if a check fails, so it always tells the truth.</span></li>
+</ul>
+<div class="ck-acts"><a class="btn btn-primary" href="/buy/solo?from=check">Start Cloud Solo · ${solo.price}/mo</a><a class="btn btn-ghost" href="/buy/pro?from=check">Or buy Pro once</a><a class="btn btn-ghost" href="/pricing/#plans">Compare</a></div>
+<p class="deal" data-until="${LAUNCH_UNTIL}">Launch week: 50% off every plan with code LAUNCH50 until Sunday 6 December.</p>
+<p class="free">The fix prompt below stays free and open source. Paying adds more checks and someone keeping watch.</p>
+</div>
+<div class="ck-fb" data-feedback>
+<span>Was this check useful?</span>
+<button class="r" type="button" data-rate="up" aria-pressed="false" aria-label="Yes, useful">👍</button>
+<button class="r" type="button" data-rate="down" aria-pressed="false" aria-label="No, not useful">👎</button>
+<form data-fb-more hidden><label class="sub" for="fb-msg">What did we get wrong or miss? (optional)</label><textarea id="fb-msg" rows="3" maxlength="2000" data-fb-msg></textarea><input type="email" placeholder="Email, if you want a reply (optional)" maxlength="254" data-fb-email autocomplete="email"><input type="text" name="website" tabindex="-1" autocomplete="off" hidden><div><button class="btn btn-ghost btn-sm" type="submit">Send</button></div></form>
+<span class="ok" data-fb-ok role="status"></span>
+</div>
 </div>
 
 <div class="ck-step" id="step-fix" hidden>
@@ -250,7 +297,10 @@ function body() {
 <div class="ck-embed"><label for="ck-site">Your site</label><input id="ck-site" data-site value="myapp.com" maxlength="80" autocomplete="off" spellcheck="false" inputmode="url">
 <div class="ck-badge-pill"><a class="sg-pill m-steel" data-badge-link href="/verify/?id=&amp;site=" aria-label="SIGSHIP badge: Self-checked, level 1 of 5 (Steel)"><svg class="mk" viewBox="0 0 90 90" aria-hidden="true"><rect x="6" y="0" width="6" height="90" rx="3" fill="currentColor"/><rect x="14" y="6" width="72" height="50" rx="2" fill="#2f5be0"/><rect x="38" y="22.7" width="24" height="16.6" fill="#fff"/></svg><span class="brand">SIGSHIP</span><span class="t">Self-checked</span><span class="dot" aria-hidden="true"></span><span class="lvl" aria-hidden="true"><i class="f"></i><i></i><i></i><i></i><i></i></span><span class="id" data-badge-id></span></a><span class="muted">Badge ID <b class="mono" data-badge-id></b></span></div>
 <div class="code"><div class="code-t code-row"><span>Paste into your site</span><button class="copy-btn" type="button" data-copy="" data-badge-copy><span class="copy-label">copy</span></button></div><pre><code data-badge-code></code></pre></div></div>
-<p class="ck-keep">${T('Want it checked every night, with a badge that proves it? <a href="/cloud/">SIGSHIP Cloud</a> keeps watch and tells you the moment something changes.', 'For nightly runs on every push and a Live-checked badge, see <a href="/cloud/">SIGSHIP Cloud</a>.')}</p>
+<div class="ck-up"><h3>Make the badge mean more.</h3><p class="sub">Self-checked is your word. Checked daily is ours: SIGSHIP re-runs every night and the badge switches off the day a check fails.</p>
+<div class="ck-ladder"><span class="now">Steel · Self-checked · you have it</span><span>Bronze · Deep self-check · Pro</span><span>Silver · Checked daily · Cloud Solo</span><span>Gold · Live-checked · Team</span><span>Platinum · Expert-reviewed</span></div>
+<div class="ck-acts"><a class="btn btn-primary" href="/buy/solo?from=badge">Get Checked daily · ${solo.price}/mo</a><a class="btn btn-ghost" href="/badge/">How badges work</a></div>
+<p class="deal" data-until="${LAUNCH_UNTIL}">Launch week: 50% off with code LAUNCH50 until Sunday 6 December.</p></div>
 </div>
 </div>
 <p class="ck-alt">${T('Prefer the terminal? Open one in your project and run <code>npx sigship</code>. Same checks, same verdict.', 'CLI: <code>npx sigship</code> in the repo. MCP and CI in the <a href="/docs/" style="text-decoration:underline">docs</a>.')}</p>

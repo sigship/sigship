@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import site, { badge, buy, support, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng } from '../worker/site.js';
+import site, { badge, buy, feedback, support, lookout, waitlist, productHuntBadge, safeSvg, peerPushBadge, safePng } from '../worker/site.js';
 import { LAUNCH_UNTIL, PH_BADGES } from '../worker/constants.js';
 import { OWN_ID, badgeId } from '../scripts/badge-id.js';
 
@@ -455,7 +455,7 @@ describe('buy buttons', () => {
 
   it('falls back to the waitlist when no checkout page is set, and refuses unknown plans', () => {
     assert.equal(buy('/buy/pro', {}, { now: onLaunchDay }).headers.get('location'), '/waitlist/?plan=pro');
-    assert.equal(buy('/buy/solo', env).status, 404);
+    assert.equal(buy('/buy/enterprise', env).status, 404);
     assert.equal(buy('/buy/', env).status, 404);
   });
 
@@ -474,12 +474,85 @@ describe('buy buttons', () => {
     const log = console.log; const lines = [];
     console.log = (l) => lines.push(l);
     try { buy('/buy/pro', counted, { now: onLaunchDay, request }); } finally { console.log = log; }
-    assert.deepEqual(points, [{ indexes: ['pro'], blobs: ['pro', 'launch', 'IN', 'www.producthunt.com'], doubles: [1] }]);
-    assert.deepEqual(JSON.parse(lines[0]), { event: 'buy_click', plan: 'pro', page: 'launch', country: 'IN', from: 'www.producthunt.com' });
+    assert.deepEqual(points, [{ indexes: ['pro'], blobs: ['pro', 'launch', 'IN', 'www.producthunt.com', ''], doubles: [1] }]);
+    assert.deepEqual(JSON.parse(lines[0]), { event: 'buy_click', plan: 'pro', page: 'launch', country: 'IN', from: 'www.producthunt.com', src: '' });
     assert.ok(!JSON.stringify(points).includes('203.0.113.9') && !lines[0].includes('203.0.113.9'));
     // A broken counter never stops the sale.
     const broken = { ...env, BUY_CLICKS: { writeDataPoint: () => { throw new Error('down'); } } };
     assert.equal(buy('/buy/pro', broken, { now: afterLaunch }).headers.get('location'), 'https://pay.example/pro');
+  });
+});
+
+describe('Cloud checkout', () => {
+  const onLaunchDay = () => LAUNCH_UNTIL - 60_000;
+  const afterLaunch = () => LAUNCH_UNTIL + 60_000;
+  const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
+
+  it('sends Solo, Team and Agency to their yearly and monthly checkout pages, with the launch page in launch week', () => {
+    const env = { CHECKOUT_SOLO: 'https://pay.example/solo', CHECKOUT_SOLO_LAUNCH: 'https://pay.example/solo-launch', CHECKOUT_SOLO_MONTHLY: 'https://pay.example/solo-m', CHECKOUT_AGENCY_MONTHLY: 'https://pay.example/agency-m' };
+    assert.equal(buy('/buy/solo', env, { now: onLaunchDay }).headers.get('location'), 'https://pay.example/solo-launch');
+    assert.equal(buy('/buy/solo', env, { now: afterLaunch }).headers.get('location'), 'https://pay.example/solo');
+    assert.equal(buy('/buy/solo-monthly', env, { now: onLaunchDay }).headers.get('location'), 'https://pay.example/solo-m');
+    assert.equal(buy('/buy/agency-monthly/', env, { now: afterLaunch }).headers.get('location'), 'https://pay.example/agency-m');
+  });
+
+  it('uses the Cloud sign-up (the free trial) when a Cloud plan has no checkout page, then the waitlist', () => {
+    const env = { CLOUD_SIGNUP_URL: 'https://app.sigship.dev/signup' };
+    assert.equal(buy('/buy/team', env, { now: afterLaunch }).headers.get('location'), 'https://app.sigship.dev/signup?plan=team&billing=yearly');
+    assert.equal(buy('/buy/team-monthly', env, { now: afterLaunch }).headers.get('location'), 'https://app.sigship.dev/signup?plan=team&billing=monthly');
+    // The sign-up never stands in for a self-hosted plan.
+    assert.equal(buy('/buy/pro', env, { now: afterLaunch }).headers.get('location'), '/waitlist/?plan=pro');
+    assert.equal(buy('/buy/solo', {}, { now: afterLaunch }).headers.get('location'), '/waitlist/?plan=solo');
+    assert.equal(buy('/buy/pro-monthly', env).status, 404);
+  });
+
+  it('counts which button sold it from ?from=, and drops anything that is not a short name', () => {
+    const points = [];
+    const env = { CLOUD_SIGNUP_URL: 'https://app.sigship.dev/signup', BUY_CLICKS: { writeDataPoint: (p) => points.push(p) } };
+    quiet(() => buy('/buy/solo', env, { now: afterLaunch, request: new Request('https://sigship.dev/buy/solo?from=check'), search: '?from=check' }));
+    quiet(() => buy('/buy/solo', env, { now: afterLaunch, request: new Request('https://sigship.dev/buy/solo'), search: '?from=<script>' }));
+    assert.deepEqual(points.map((p) => p.blobs[4]), ['check', '']);
+    assert.equal(points[0].blobs[1], 'signup');
+  });
+
+  it('passes ?from= through the Worker route', async () => {
+    const res = await site.fetch(new Request('https://sigship.dev/buy/solo?from=cli'), { CHECKOUT_SOLO: 'https://pay.example/solo' });
+    assert.equal(res.status, 302);
+  });
+});
+
+describe('feedback', () => {
+  const post = (body, headers = {}) => new Request('https://sigship.dev/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const quietly = async (fn) => { const log = console.log; const lines = []; console.log = (l) => lines.push(l); try { return [await fn(), lines]; } finally { console.log = log; } };
+
+  it('keeps a one-tap rating with no words and no email', async () => {
+    const rows = [];
+    const fetch = async (_url, init) => { rows.push(JSON.parse(init.body)); return new Response(JSON.stringify({ ok: true })); };
+    const [res, lines] = await quietly(() => feedback(post({ rating: 'up', page: '/check/', verdict: 'NO-GO', source: 'site' }, { 'cf-ipcountry': 'US' }), { WAITLIST_URL: 'https://store.example' }, { fetch }));
+    assert.equal(res.status, 200);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].plan, 'feedback');
+    assert.equal(rows[0].email, '');
+    assert.match(rows[0].building, /^up \(NO-GO\)/);
+    assert.equal(JSON.parse(lines[0]).event, 'feedback');
+  });
+
+  it('counts it in Analytics Engine when bound, even with no store', async () => {
+    const points = [];
+    const [res] = await quietly(() => feedback(post({ rating: 'down', message: 'Missed my Firebase rules', page: '/check/' }), { FEEDBACK: { writeDataPoint: (p) => points.push(p) } }));
+    assert.equal(res.status, 200);
+    assert.deepEqual(points[0].indexes, ['down']);
+  });
+
+  it('refuses a missing rating and GET, and fakes success for bots', async () => {
+    assert.equal((await feedback(post({ message: 'hi' }), {})).status, 400);
+    assert.equal((await feedback(new Request('https://sigship.dev/api/feedback'), {})).status, 405);
+    assert.equal((await feedback(post({ rating: 'up', website: 'spam.example' }), {})).status, 200);
+  });
+
+  it('says so when nothing could keep it', async () => {
+    const [res] = await quietly(() => feedback(post({ rating: 'up' }), {}));
+    assert.equal(res.status, 502);
   });
 });
 

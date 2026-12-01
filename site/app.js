@@ -1,4 +1,5 @@
-// SIGSHIP site behaviours. No dependencies; nothing leaves the page except the waitlist form, which the visitor submits.
+// SIGSHIP site behaviours. No dependencies; nothing leaves the page except the forms the visitor submits (waitlist, support)
+// and feedback the visitor taps: a rating, the page, a GO or NO-GO word on /check/, and any words they type. Never code or findings.
 (() => {
   const root = document.documentElement;
   const $ = (s, el = document) => el.querySelector(s);
@@ -341,6 +342,8 @@
     btns.forEach((b) => b.addEventListener('click', () => {
       const monthly = b.dataset.bill === 'monthly';
       panel.classList.toggle('bill-m', monthly);
+      // Cloud buttons: yearly or monthly checkout, to match the price on show.
+      for (const a of $$('[data-href-m]', panel)) a.href = monthly ? a.dataset.hrefM : a.dataset.hrefY;
       btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       say(monthly ? 'Showing monthly prices.' : 'Showing yearly prices.');
     }));
@@ -407,5 +410,56 @@
         btn.disabled = false;
       }
     });
+  }
+
+  // ---------- Feedback: thumbs under a result, and the Feedback button on every page ----------
+  // One tap sends a rating. Words and an email are optional. Posted to /api/feedback (worker/site.js).
+  const sendFeedback = async (body) => {
+    try {
+      const res = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page: location.pathname, source: 'site', ...body }) });
+      return res.ok;
+    } catch { return false; }
+  };
+  const wireFeedback = (fb) => {
+    let rating = '';
+    const more = $('[data-fb-more]', fb);
+    const ok = $('[data-fb-ok]', fb);
+    const reset = () => { rating = ''; $$('[data-rate]', fb).forEach((x) => x.setAttribute('aria-pressed', 'false')); if (more) more.hidden = true; if (ok) ok.textContent = ''; };
+    fb.addEventListener('sigship:reset', reset);
+    $$('[data-rate]', fb).forEach((b) => b.addEventListener('click', async () => {
+      rating = b.dataset.rate;
+      $$('[data-rate]', fb).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (more) { more.hidden = false; $('textarea', more)?.focus(); }
+      const sent = await sendFeedback({ rating, verdict: fb.dataset.verdict || '' });
+      if (ok) ok.textContent = sent ? 'Thanks. Tell us more if you like.' : '';
+    }));
+    more?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = ($('[data-fb-msg]', fb)?.value || '').trim();
+      if (!message) return;
+      const sent = await sendFeedback({ rating: rating || 'idea', verdict: fb.dataset.verdict || '', message, email: ($('[data-fb-email]', fb)?.value || '').trim(), website: $('input[name="website"]', fb)?.value || '' });
+      if (ok) ok.textContent = sent ? 'Got it. A person reads every one.' : 'Could not send. Email support@sigship.dev.';
+      if (sent) more.hidden = true;
+    });
+  };
+  $$('[data-feedback]').forEach(wireFeedback);
+  // The floating button: a small panel with the same three choices. Hidden when printing.
+  if (!$('[data-fb-float]')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'fb-float';
+    wrap.dataset.fbFloat = '';
+    wrap.innerHTML = '<button class="fb-open" type="button" aria-expanded="false" aria-controls="fb-panel">Feedback</button>'
+      + '<div class="fb-panel" id="fb-panel" role="dialog" aria-label="Send feedback" hidden data-feedback>'
+      + '<p><b>How is SIGSHIP for you?</b></p>'
+      + '<div class="fb-rates"><button class="r" type="button" data-rate="up" aria-pressed="false">👍 Love it</button><button class="r" type="button" data-rate="down" aria-pressed="false">👎 Not great</button><button class="r" type="button" data-rate="idea" aria-pressed="false">💡 Idea</button></div>'
+      + '<form data-fb-more hidden><textarea rows="3" maxlength="2000" placeholder="What should we fix, add or keep? (optional)" data-fb-msg aria-label="Your feedback"></textarea><input type="email" maxlength="254" placeholder="Email, if you want a reply (optional)" data-fb-email autocomplete="email" aria-label="Email"><input type="text" name="website" tabindex="-1" autocomplete="off" hidden><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
+      + '<p class="fb-ok" data-fb-ok role="status"></p>'
+      + '<p class="fb-fine">Sends your rating, this page and your words. Never your code.</p></div>';
+    document.body.appendChild(wrap);
+    const open = $('.fb-open', wrap);
+    const panel = $('.fb-panel', wrap);
+    open.addEventListener('click', () => { const show = panel.hidden; panel.hidden = !show; open.setAttribute('aria-expanded', String(show)); if (show) $('[data-rate]', panel).focus(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { panel.hidden = true; open.setAttribute('aria-expanded', 'false'); open.focus(); } });
+    wireFeedback(panel);
   }
 })();

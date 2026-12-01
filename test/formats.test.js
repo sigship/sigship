@@ -218,3 +218,12 @@ describe('white-label report', () => {
     rmSync(root, { recursive: true, force: true });
   });
 });
+
+describe('upgrade hint after a NO-GO', () => {
+  it('names the same Pro pack size as the pricing page', async () => {
+    const { UPGRADE_HINT } = await import('../src/report.js');
+    const { TRACKS } = await import('../scripts/pricing.js');
+    const size = JSON.stringify(TRACKS).match(/Pro pack of (\d+) extra checks/)[1];
+    assert.match(UPGRADE_HINT, new RegExp(`Pro adds ${size} more checks`));
+  });
+});

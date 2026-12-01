@@ -41,6 +41,9 @@ const accepted = (result) => result.accepted ?? [];
 
 // What a GO ends with, in every format: the badge is how you show it.
 export const BADGE_HINT = 'Show it with: npx sigship badge <site>';
+// What a NO-GO ends with in the terminal: what the free run could not see, and where to get it.
+export const UPGRADE_HINT = `${amber('Keep it fixed:')} Pro adds 21 more checks. Cloud re-checks every night and after each fix, and keeps a live badge. https://sigship.dev/pricing/?from=cli`;
+export const FEEDBACK_HINT = 'Wrong result or an idea? npx sigship report';
 const day = (iso) => String(iso).slice(0, 10);
 
 export function toTerminal(result, options = {}) {
@@ -81,7 +84,10 @@ export function toTerminal(result, options = {}) {
   } else {
     out.push(`${red(v.text)}  ${tally}. Exit 1.`);
     out.push(dim('Paste the fixes into your AI tool: npx sigship --prompt'));
+    // The upgrade, right after the scare. Not shown once the Pro pack is on, or when SIGSHIP_QUIET=1 (CI logs).
+    if (!options.pro?.rules?.length && !process.env.SIGSHIP_QUIET) out.push(UPGRADE_HINT);
   }
+  if (!process.env.SIGSHIP_QUIET) out.push(dim(FEEDBACK_HINT));
   out.push('');
   return out.join('\n');
 }
