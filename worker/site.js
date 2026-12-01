@@ -276,14 +276,18 @@ export function buy(pathname, env = {}, { now = Date.now, request, search = '' }
   const [plan, monthly] = slug.split('-');
   const billing = monthly ? 'monthly' : 'yearly';
   const key = slug.toUpperCase().replace('-', '_');
-  const launch = now() < LAUNCH_UNTIL ? env[`CHECKOUT_${key}_LAUNCH`] : '';
-  const cloud = CLOUD_PLANS.has(plan) && env.CLOUD_SIGNUP_URL ? signup(env.CLOUD_SIGNUP_URL, plan, billing) : '';
-  const target = launch || env[`CHECKOUT_${key}`] || cloud || `/waitlist/?plan=${plan}`;
-  const page = launch ? 'launch' : env[`CHECKOUT_${key}`] ? 'plain' : cloud ? 'signup' : 'waitlist';
-  const country = String(request?.cf?.country || '').slice(0, 2);
-  const from = refHost(request);
   const place = new URLSearchParams(search).get('from') || '';
   const src = FROM.test(place) ? place : '';
+  const launch = now() < LAUNCH_UNTIL ? env[`CHECKOUT_${key}_LAUNCH`] || '' : '';
+  const plain = env[`CHECKOUT_${key}`] || '';
+  const cloud = CLOUD_PLANS.has(plan) && env.CLOUD_SIGNUP_URL ? signup(env.CLOUD_SIGNUP_URL, plan, billing) : '';
+  // A Cloud plan starts with the 14-day trial in the app (no card) whenever CLOUD_SIGNUP_URL is set. From inside the
+  // app (?from=app, its "Choose a plan" link), the person already has an account, so it goes straight to checkout.
+  const pay = launch || plain;
+  const target = (src === 'app' ? pay || cloud : cloud || pay) || `/waitlist/?plan=${plan}`;
+  const page = target === cloud ? 'signup' : target === launch ? 'launch' : target === plain ? 'plain' : 'waitlist';
+  const country = String(request?.cf?.country || '').slice(0, 2);
+  const from = refHost(request);
   try { env.BUY_CLICKS?.writeDataPoint({ indexes: [plan], blobs: [slug, page, country, from, src], doubles: [1] }); } catch {}
   if (request) console.log(JSON.stringify({ event: 'buy_click', plan: slug, page, country, from, src }));
   return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });

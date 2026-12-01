@@ -412,6 +412,15 @@
     });
   }
 
+  // ---------- Opened from the Cloud app ("Choose a plan"): Cloud buttons go to checkout, not back to sign-up ----------
+  if (new URLSearchParams(location.search).get('from') === 'app') {
+    const toApp = (u) => (u ? u.replace('from=pricing', 'from=app') : u);
+    for (const a of $$('a[href^="/buy/"]')) {
+      a.setAttribute('href', toApp(a.getAttribute('href')));
+      if (a.dataset.hrefY) { a.dataset.hrefY = toApp(a.dataset.hrefY); a.dataset.hrefM = toApp(a.dataset.hrefM); }
+    }
+  }
+
   // ---------- Feedback: thumbs under a result, and the Feedback button on every page ----------
   // One tap sends a rating. Words and an email are optional. Posted to /api/feedback (worker/site.js).
   const sendFeedback = async (body) => {

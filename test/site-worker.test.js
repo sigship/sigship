@@ -515,6 +515,19 @@ describe('Cloud checkout', () => {
     assert.equal(points[0].blobs[1], 'signup');
   });
 
+  it('starts the free trial from the website, and goes straight to checkout from inside the app', () => {
+    const env = { CLOUD_SIGNUP_URL: 'https://app.sigship.dev/signin', CHECKOUT_TEAM: 'https://pay.example/team', CHECKOUT_TEAM_LAUNCH: 'https://pay.example/team-launch', CHECKOUT_TEAM_MONTHLY: 'https://pay.example/team-m' };
+    const go = (path, search, now) => quiet(() => buy(path, env, { now, search }).headers.get('location'));
+    assert.equal(go('/buy/team', '?from=pricing', onLaunchDay), 'https://app.sigship.dev/signin?plan=team&billing=yearly');
+    assert.equal(go('/buy/team', '?from=app', onLaunchDay), 'https://pay.example/team-launch');
+    assert.equal(go('/buy/team', '?from=app', afterLaunch), 'https://pay.example/team');
+    assert.equal(go('/buy/team-monthly', '?from=app', afterLaunch), 'https://pay.example/team-m');
+    // No checkout page yet: the app's link falls back to the sign-up rather than the waitlist.
+    assert.equal(go('/buy/solo', '?from=app', afterLaunch), 'https://app.sigship.dev/signin?plan=solo&billing=yearly');
+    // Self-hosted plans never go to the Cloud sign-up.
+    assert.equal(quiet(() => buy('/buy/pro', { ...env, CHECKOUT_PRO: 'https://pay.example/pro' }, { now: afterLaunch, search: '?from=pricing' }).headers.get('location')), 'https://pay.example/pro');
+  });
+
   it('passes ?from= through the Worker route', async () => {
     const res = await site.fetch(new Request('https://sigship.dev/buy/solo?from=cli'), { CHECKOUT_SOLO: 'https://pay.example/solo' });
     assert.equal(res.status, 302);
