@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "checks": [
     {
       "id": "secret-in-code",

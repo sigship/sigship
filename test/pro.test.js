@@ -8,7 +8,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { compilePack } from '../src/pack.js';
-import { loadPro } from '../src/pro.js';
+import { loadPro, VERSION } from '../src/pro.js';
 import { init } from '../src/init.js';
 import { scan } from '../src/scan.js';
 import { toMarkdown } from '../src/report.js';
@@ -91,15 +91,30 @@ describe('Pro pack', () => {
     assert.equal(called, false);
   });
 
-  it('with a key, sends only the key and a repo fingerprint, and adds the checks', async () => {
+  it('with a key, sends only the key, a repo fingerprint and the version, and adds the checks', async () => {
     const result = await cli(['.', '--json'], { SIGSHIP_KEY: KEY });
     assert.equal(requests.length, 1);
-    assert.deepEqual(Object.keys(requests[0]).sort(), ['key', 'repo']);
+    assert.deepEqual(Object.keys(requests[0]).sort(), ['client', 'key', 'repo']);
+    assert.equal(requests[0].client, VERSION);
     assert.match(requests[0].repo, /^[a-f0-9]{64}$/);
     const json = JSON.parse(result.out);
     assert.equal(json.pro.status, 'live');
     assert.ok(json.findings.some((f) => f.id === 'test-todo-in-server'));
     assert.equal(result.code, 1);
+  });
+
+  it('says when a newer SIGSHIP is out, on stderr so JSON stays clean, and SIGSHIP_QUIET=1 hides it', async () => {
+    const [maj, min, pat] = VERSION.split('.').map(Number);
+    const newer = `${maj}.${min}.${pat + 1}`;
+    reply = () => [200, { pack: PACK, latest: newer }];
+    const result = await cli(['.', '--json'], { SIGSHIP_KEY: KEY });
+    assert.match(result.err, new RegExp(`SIGSHIP ${newer.replaceAll('.', '\\.')} is out \\(this is ${VERSION.replaceAll('.', '\\.')}\\)`));
+    assert.equal(JSON.parse(result.out).pro.status, 'live');
+    assert.doesNotMatch((await cli(['.'], { SIGSHIP_KEY: KEY, SIGSHIP_QUIET: '1' })).err, /is out/);
+    for (const latest of [VERSION, '0.0.1', 'soon', 7]) {
+      reply = () => [200, { pack: PACK, latest }];
+      assert.doesNotMatch((await cli(['.'], { SIGSHIP_KEY: KEY })).err, /is out/, String(latest));
+    }
   });
 
   it('asks the server on every run, so an ended key stops at once', async () => {

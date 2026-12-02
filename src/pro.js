@@ -1,5 +1,6 @@
 // Loads the Pro pack for Pro and Business. Without SIGSHIP_KEY this does nothing and makes no network call.
-// With a key it sends the key and a one-way repo fingerprint, never code, file names or findings.
+// With a key it sends the key, a one-way repo fingerprint and the SIGSHIP version, never code, file names or findings.
+// The server answers with the newest version, so an old copy can say it is out of date.
 // It asks the server on every run, so a key that has ended stops working on the next run.
 // A network problem never fails a scan: it falls back to a download less than 3 days old, then to the free checks.
 import { execFileSync } from 'node:child_process';
@@ -7,12 +8,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { compilePack } from './pack.js';
+import { compareVersions, compilePack } from './pack.js';
 
 const API = 'https://api.sigship.dev/v1/pack';
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const OFFLINE_MS = 3 * DAY_MS;
 const TIMEOUT_MS = 8000;
+export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
@@ -76,7 +78,7 @@ export async function loadPro(target = '.', { env = process.env, fetch = globalT
     response = await fetch(env.SIGSHIP_API || API, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ key, repo }),
+      body: JSON.stringify({ key, repo, client: VERSION }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
@@ -103,12 +105,15 @@ export async function loadPro(target = '.', { env = process.env, fetch = globalT
   }
 
   let pack;
+  let latest;
   try {
-    ({ pack } = await response.json());
+    ({ pack, latest } = await response.json());
   } catch {
     return { rules: [], status: 'free', message: 'The SIGSHIP server sent a reply SIGSHIP could not read. Ran the free checks.' };
   }
   const loaded = fromPack(pack, 'live');
+  // A newer SIGSHIP may find more, or report something once that this copy reports twice.
+  if (typeof latest === 'string' && /^\d+\.\d+\.\d+$/.test(latest) && compareVersions(latest, VERSION) > 0) loaded.update = latest;
   if (loaded.status === 'live') {
     try {
       if (!existsSync(join(file, '..'))) mkdirSync(join(file, '..'), { recursive: true });

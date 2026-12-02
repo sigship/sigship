@@ -257,7 +257,7 @@ A real-looking key in `.env.example` or a README, and a policy that only lets an
 - The free tool, dashboard and MCP server run entirely on your machine. They make no network calls and have no telemetry.
 - SIGSHIP never prints a secret value, in any output format.
 - With `--online`, and only then, SIGSHIP sends the name and version of every package in `package.json` and your lockfile to OSV at `api.osv.dev/v1/querybatch`, and nothing else: no code, no file names, no findings. A vulnerable package is a SEV-2 finding. If OSV can't be reached, the other checks still run and the scan still passes or fails on them.
-- With a licence key, and only then, SIGSHIP sends the key and a one-way repo fingerprint to `api.sigship.dev`. It never sends code, file names or findings. `npx sigship badge` with a key also sends the site's host name.
+- With a licence key, and only then, SIGSHIP sends the key, a one-way repo fingerprint and its version number to `api.sigship.dev`, which answers with the Pro pack and the newest version, so an old copy can say it is out of date. It never sends code, file names or findings. `npx sigship badge` with a key also sends the site's host name.
 - After `npx sigship login`, and only then, each check sends its verdict, counts, version, date, a repo fingerprint and the folder's name to `app.sigship.dev`. See [Sign in](#sign-in). `SIGSHIP_NO_REPORT=1` turns it off.
 
 Full details: [sigship.dev/privacy](https://sigship.dev/privacy/).

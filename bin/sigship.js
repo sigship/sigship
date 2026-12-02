@@ -240,6 +240,7 @@ async function main() {
   const options = { strict, pro, tool: values['--tool'], version };
 
   // Warnings go to stderr so they never break JSON or SARIF on stdout.
+  if (pro.update && process.env.SIGSHIP_QUIET !== '1') console.error(`SIGSHIP ${pro.update} is out (this is ${version}). Update with npm i -g sigship@latest, or run npx sigship@latest.`);
   if (!flags.has('--json') && !flags.has('--markdown')) for (const line of result.warnings ?? []) console.error(line);
 
   if (flags.has('--json')) console.log(JSON.stringify(toJson(result, options), null, 2));

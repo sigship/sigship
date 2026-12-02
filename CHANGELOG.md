@@ -2,6 +2,14 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.6.3 — 2026-12-02
+
+### Added
+- With a licence key, SIGSHIP says when a newer version is out, in one line on stderr, so `--json` and `--sarif` output stay clean. `SIGSHIP_QUIET=1` hides it.
+
+### Changed
+- With a licence key, SIGSHIP now also sends its version number to api.sigship.dev, beside the key and the one-way repo fingerprint. It still sends no code, file names or findings. The privacy page says so.
+
 ## 0.6.2 — 2026-12-02
 
 ### Fixed
