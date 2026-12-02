@@ -258,3 +258,35 @@ export const FEATURES = [
     rows: [['Support', 'How to reach us.', ['Community', 'Email', 'Priority', 'Email', 'Priority', 'Onboarding call']]],
   },
 ];
+
+// What each card says, in plain words: who the plan is for, and 4 or 5 things you get. The comparison table keeps the
+// full list. A point is a string (live today) or [text, status] for one still rolling out (shown as "from January").
+// Keep these true to the items above and to what the Cloud app does today.
+export const PLAIN = {
+  free: {
+    who: 'For checking any app, any time. No account needed.',
+    points: [`${RULES.length} checks for the mistakes AI builders make`, 'Check as many apps as you like', 'A fix prompt for Lovable, Cursor, Bolt and Claude Code', 'Runs on your computer: your code never leaves'],
+  },
+  pro: {
+    who: 'For developers who want every check, paid once.',
+    points: ['Everything in Free, plus 47 deeper checks', 'A report you can hand to a client', 'Nightly checks and pull request comments in your own GitHub', 'Pro checks on 5 apps', 'Pay once and keep it, with a year of new checks'],
+  },
+  business: {
+    who: 'For studios shipping apps for clients.',
+    points: ['Everything in Pro, on 25 apps', "Your studio's name on client reports", 'Priority support', 'Unlimited team members'],
+  },
+  solo: {
+    who: 'For one founder with an app people use.',
+    badge: 'Best for solo founders',
+    points: ['Connect your Lovable, Bolt, Replit or v0 app through GitHub', 'Checked every night, with an email when the verdict changes', `All ${RULES.length + 47} checks, in plain words, with a fix prompt`, 'A Checked daily badge for your site', '3 apps'],
+  },
+  team: {
+    who: 'For small teams shipping every week.',
+    points: ['Everything in Solo, for 10 apps and 5 people', 'Checked on every push, as well as every night', 'Slack, Discord and email alerts', 'A Live-checked badge with a clean-days streak', 'Priority support'],
+  },
+  agency: {
+    who: 'For agencies running many client apps.',
+    points: ['Everything in Team, for 30 apps and 15 people', ["Your agency's name on client reports", 'feb'], ['An alert channel for each client', 'feb'], 'An onboarding call and priority support'],
+  },
+};
+

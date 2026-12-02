@@ -904,7 +904,8 @@ describe('Solo Founder welcome offer on the pages', () => {
 
   it('names the exception wherever the launch discount is promised', () => {
     const exception = 'Cloud is open too, and 50% off your first year, monthly or yearly<span data-founder>, on every plan except Solo monthly, which has its own founder offer instead</span>.';
-    for (const path of ['/pricing/index.html', '/index.html', '/waitlist/index.html']) assert.ok(page(path).includes(exception), `${path}: the launch offer`);
+    for (const path of ['/index.html', '/waitlist/index.html']) assert.ok(page(path).includes(exception), `${path}: the launch offer`);
+    assert.ok(page('/pricing/index.html').includes('every plan with code <b>LAUNCH50</b> until Sunday 6 December<span data-founder> (Solo monthly has its own founder offer instead)</span>. The buttons apply the code for you.'), 'pricing: the launch offer');
     const strip = 'every plan with code <b>LAUNCH50</b> until Sunday 6 December<span data-founder> (Solo monthly has its own founder offer)</span>: Pro is $74.50 and Business $249.50, paid once.';
     for (const path of ['/index.html', '/docs/index.html', '/check/index.html', '/founders/index.html']) assert.ok(page(path).includes(strip), `${path}: the strip`);
     const cloud = page('/cloud/index.html');
@@ -930,7 +931,7 @@ describe('Solo Founder welcome offer on the pages', () => {
       const card = soloCard(built('pricing/index.html'));
       assert.ok(card.startsWith('<h3>Solo</h3><span class="tag" style="--c:var(--go)">Open now</span></div>'), 'the regular tag');
       assert.ok(card.includes('<span class="m"><b>$24</b><span>a month, billed monthly</span></span></div>\n<p class="who">'), 'the regular monthly price, nothing under it');
-      assert.ok(built('pricing/index.html').includes('Cloud is open too, and 50% off your first year, monthly or yearly.</span>'), 'the launch discount covers every plan again');
+      assert.ok(built('pricing/index.html').includes('every plan with code <b>LAUNCH50</b> until Sunday 6 December. The buttons apply the code for you.'), 'the launch discount covers every plan again');
     } finally { rmSync(out, { recursive: true, force: true }); }
   });
 
