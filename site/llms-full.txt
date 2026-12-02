@@ -520,7 +520,7 @@ The score and its history come with every Cloud plan, rolling out by January. Th
 ## Accuracy
 The numbers
 
-Measured on 2026-12-01 with sigship 0.6.0. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
+Measured on 2026-12-02 with sigship 0.6.2. For each check, the benchmark runs it over files that must set it off and look-alike files that must not.
 
 CheckRight when it flagsFinds what is thereCases
 

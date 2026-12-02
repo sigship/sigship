@@ -2,6 +2,11 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.6.2 — 2026-12-02
+
+### Fixed
+- The Firebase check reported one line twice when an open read and an open write sat on it, such as `{".read": true, ".write": true}` in `database.rules.json` or `allow read; allow write;` in `firestore.rules`. It is now one finding that names both.
+
 ## 0.6.1 — 2026-12-02
 
 ### Fixed

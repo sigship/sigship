@@ -12,7 +12,7 @@ const Buffer = globalThis.Buffer || {
   },
 };
 
-export const VERSION = "0.6.1";
+export const VERSION = "0.6.2";
 
 // Every SIGSHIP check lives here. A check is plain data plus one small function.
 // Checks only read files. They never call the network and never print a secret.
@@ -1094,7 +1094,20 @@ const RULES = [
           if (read) out.push({ file: f.path, line: read.line, detail: 'Anyone can read the whole database.' });
         }
       }
-      return out;
+      // Two open rules on one line, such as {".read": true, ".write": true} or allow read; allow write;, are one
+      // problem in one place, so they are reported once. The more serious case is kept and the details are joined.
+      const byLine = new Map();
+      for (const hit of out) {
+        const key = `${hit.file}\n${hit.line}`;
+        const prev = byLine.get(key);
+        if (!prev) { byLine.set(key, hit); continue; }
+        const [keep, other] = (hit.severity ?? 1) < (prev.severity ?? 1) ? [hit, prev] : [prev, hit];
+        const where = keep.detail.match(/^\S+: /)?.[0];
+        let more = where && other.detail.startsWith(where) ? other.detail.slice(where.length) : other.detail;
+        more = more[0].toUpperCase() + more.slice(1);
+        byLine.set(key, { ...keep, detail: `${keep.detail} ${more}` });
+      }
+      return [...byLine.values()];
     },
   },
   {

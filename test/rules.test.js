@@ -217,3 +217,27 @@ describe('check pages', () => {
     }
   });
 });
+
+describe('firebase-open-rules reports one line once', () => {
+  const lines = (files) => found(files, 'firebase-open-rules').map((x) => [x.line, x.detail]);
+  it('joins an open read and an open write on one line of database.rules.json', () => {
+    assert.deepEqual(lines([f('database.rules.json', '{"rules": {".read": true, ".write": true}}\n')]), [
+      [1, 'Anyone, signed in or not, can write here. Anyone can read the whole database.'],
+    ]);
+  });
+  it('keeps them apart when they are on different lines', () => {
+    assert.deepEqual(lines([f('database.rules.json', '{\n  "rules": {\n    ".read": true,\n    ".write": true\n  }\n}\n')]).map(([line]) => line), [3, 4]);
+  });
+  it('joins two allow statements on one line of firestore.rules, with the path said once', () => {
+    const rules = 'service cloud.firestore {\n  match /databases/{db}/documents {\n    match /{document=**} { allow read; allow write; }\n  }\n}\n';
+    assert.deepEqual(lines([f('firestore.rules', rules)]), [
+      [3, '/{document=**}: anyone can read every document. Anyone, signed in or not, can change or delete documents here.'],
+    ]);
+  });
+  it('keeps the more serious case when a form rule shares the line', () => {
+    const rules = 'service cloud.firestore {\n  match /databases/{db}/documents {\n    match /waitlist/{id} { allow create; } match /{document=**} { allow write; }\n  }\n}\n';
+    const hits = found([f('firestore.rules', rules)], 'firebase-open-rules');
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].severity, 1);
+  });
+});
