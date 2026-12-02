@@ -86,8 +86,17 @@ export function sortFindings(findings) {
 
 // A hit may carry its own severity, title, forecast and fix when one case of a check is milder than the rest,
 // such as a sign-up form table that anyone may add rows to. Everything else comes from the check.
+// A check with sameAs reports the same problem as the free check it names. Its findings in a file where
+// that check already has one are dropped, so the problem is reported once.
+function dropSameAs(rules, findings) {
+  const sameAs = new Map(rules.filter((r) => r.sameAs).map((r) => [r.id, r.sameAs]));
+  if (!sameAs.size) return findings;
+  const seen = new Set(findings.map((f) => `${f.id}\n${f.file}`));
+  return findings.filter((f) => !sameAs.has(f.id) || !seen.has(`${sameAs.get(f.id)}\n${f.file}`));
+}
+
 export function runRules(rules, ctx) {
-  return sortFindings(
+  return dropSameAs(rules, sortFindings(
     rules.flatMap((rule) =>
       rule.run(ctx).map((hit) => ({
         id: rule.id,
@@ -100,7 +109,7 @@ export function runRules(rules, ctx) {
         detail: hit.detail,
       })),
     ),
-  );
+  ));
 }
 
 // Runs every check over files that are already in memory.

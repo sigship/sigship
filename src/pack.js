@@ -12,6 +12,9 @@
 //   depMatch      a pattern on dependency names, with optional depBelow, a version: one finding per
 //                 dependency that matches and, with depBelow, is installed below that version.
 // Common to all: paths, depsLack (skip the check when a dependency matches), server, includeTests.
+// sameAs (optional) names a free check that finds the same problem. When that free check is in this
+// version of SIGSHIP and has a finding in a file, the pack check's findings in that file are dropped,
+// so one problem is reported once. Older versions ignore the field.
 import { CODE, NOT_SHIPPED, SERVER_PATH, RULES_BY_ID, findAll } from './rules.js';
 
 const TEXT_FIELDS = ['id', 'title', 'forecast', 'fix', 'detail'];
@@ -112,6 +115,12 @@ function compileRule(raw) {
     policyFor = raw.policyFor === undefined ? 'all' : raw.policyFor;
     if (!POLICY_COMMANDS.includes(policyFor)) throw new Error(`Pro pack check ${raw.id} has a bad policyFor.`);
   }
+  let sameAs = null;
+  if (raw.sameAs !== undefined) {
+    if (typeof raw.sameAs !== 'string' || !/^[a-z0-9-]{3,60}$/.test(raw.sameAs)) throw new Error(`Pro pack check ${raw.id} has a bad sameAs.`);
+    // A free check this version doesn't have can't report the problem, so the pack check stays whole.
+    if (RULES_BY_ID[raw.sameAs]) sameAs = raw.sameAs;
+  }
   let depBelow = null;
   if (raw.depBelow !== undefined) {
     if (!depMatch) throw new Error(`Pro pack check ${raw.id} has depBelow without depMatch.`);
@@ -170,6 +179,7 @@ function compileRule(raw) {
     forecast: raw.forecast,
     fix: raw.fix,
     pro: true,
+    ...(sameAs ? { sameAs } : {}),
     run(ctx) {
       if (depsLack && Object.keys(ctx.deps).some((d) => depsLack.test(d))) return [];
       return run(ctx);

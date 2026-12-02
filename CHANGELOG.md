@@ -2,6 +2,11 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.6.1 — 2026-12-02
+
+### Fixed
+- With a Pro key, an open Firebase rule and the Supabase admin key in browser code were each reported twice: once by the new free check and once by the Pro pack. A Pro pack check can now name the free check that finds the same problem, and its finding is dropped in any file where that free check already reported. The Pro check still reports the cases the free check does not catch.
+
 ## 0.6.0 — 2026-12-01
 
 ### Added

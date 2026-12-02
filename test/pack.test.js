@@ -106,3 +106,29 @@ describe('pack v2: validation', () => {
   it('rejects a bad projectLacks pattern', () => assert.throws(bad({ projectLacks: '(' }), /Invalid regular expression/));
   it('still accepts a v1 pack', () => assert.equal(rule({ match: 'TODO', paths: '\\.ts$', fileHas: 'x', fileLacks: 'y', depsLack: 'z', server: true, includeTests: true }).length, 1));
 });
+
+describe('pack v2: sameAs', () => {
+  // The free Firebase check fires on this file; the pack check matches the same rule line.
+  const open = { path: 'firestore.rules', text: 'service cloud.firestore {\n  match /{doc=**} { allow read, write: if true; }\n}\n' };
+  const firebase = { match: 'allow\\s+read', paths: 'firestore\\.rules$', includeTests: true };
+  const ids = (extra, files) => scanFiles({ files, extraRules: rule(extra) }).findings.map((f) => f.id);
+
+  it('drops the pack finding in a file where the free check it names already reported', () => {
+    const found = ids({ ...firebase, sameAs: 'firebase-open-rules' }, [open]);
+    assert.ok(found.includes('firebase-open-rules'));
+    assert.ok(!found.includes('test-rule'));
+  });
+  it('keeps the pack finding in a file the free check did not flag', () => {
+    const other = { path: 'src/admin.ts', text: "const cfg = { serviceRoleKey: process.env.KEY };\n" };
+    const found = ids({ match: 'serviceRoleKey\\s*:', sameAs: 'supabase-admin-in-browser' }, [other]);
+    assert.deepEqual(found.filter((id) => id === 'test-rule'), ['test-rule']);
+  });
+  it('keeps every pack finding without sameAs, as before', () => {
+    assert.ok(ids(firebase, [open]).includes('test-rule'));
+  });
+  it('keeps the pack check whole when this version has no free check by that name', () => {
+    assert.equal(rule({ ...firebase, sameAs: 'a-check-from-the-future' })[0].sameAs, undefined);
+    assert.ok(ids({ ...firebase, sameAs: 'a-check-from-the-future' }, [open]).includes('test-rule'));
+  });
+  it('rejects a sameAs that is not a check id', () => assert.throws(() => rule({ ...firebase, sameAs: 'Not An Id!' }), /bad sameAs/));
+});
