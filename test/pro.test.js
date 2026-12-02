@@ -91,11 +91,12 @@ describe('Pro pack', () => {
     assert.equal(called, false);
   });
 
-  it('with a key, sends only the key, a repo fingerprint and the version, and adds the checks', async () => {
+  it('with a key, sends only the key, a repo fingerprint, the version and the pack format, and adds the checks', async () => {
     const result = await cli(['.', '--json'], { SIGSHIP_KEY: KEY });
     assert.equal(requests.length, 1);
-    assert.deepEqual(Object.keys(requests[0]).sort(), ['client', 'key', 'repo']);
+    assert.deepEqual(Object.keys(requests[0]).sort(), ['client', 'engine', 'key', 'repo']);
     assert.equal(requests[0].client, VERSION);
+    assert.equal(requests[0].engine, 3);
     assert.match(requests[0].repo, /^[a-f0-9]{64}$/);
     const json = JSON.parse(result.out);
     assert.equal(json.pro.status, 'live');

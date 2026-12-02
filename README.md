@@ -257,7 +257,7 @@ A real-looking key in `.env.example` or a README, and a policy that only lets an
 - The free tool, dashboard and MCP server run entirely on your machine. They make no network calls and have no telemetry.
 - SIGSHIP never prints a secret value, in any output format.
 - With `--online`, and only then, SIGSHIP sends the name and version of every package in `package.json` and your lockfile to OSV at `api.osv.dev/v1/querybatch`, and nothing else: no code, no file names, no findings. A vulnerable package is a SEV-2 finding. If OSV can't be reached, the other checks still run and the scan still passes or fails on them.
-- With a licence key, and only then, SIGSHIP sends the key, a one-way repo fingerprint and its version number to `api.sigship.dev`, which answers with the Pro pack and the newest version, so an old copy can say it is out of date. It never sends code, file names or findings. `npx sigship badge` with a key also sends the site's host name.
+- With a licence key, and only then, SIGSHIP sends the key, a one-way repo fingerprint, its version number and the Pro pack format it reads to `api.sigship.dev`, which answers with the Pro pack and the newest version, so an old copy can say it is out of date. It never sends code, file names or findings. `npx sigship badge` with a key also sends the site's host name.
 - After `npx sigship login`, and only then, each check sends its verdict, counts, version, date, a repo fingerprint and the folder's name to `app.sigship.dev`. See [Sign in](#sign-in). `SIGSHIP_NO_REPORT=1` turns it off.
 
 Full details: [sigship.dev/privacy](https://sigship.dev/privacy/).
@@ -266,7 +266,7 @@ Full details: [sigship.dev/privacy](https://sigship.dev/privacy/).
 
 The free tool is open source and stays free. Paid plans come in two kinds:
 
-- **Self-hosted Pro ($149) and Business ($499), paid once, on sale now.** A licence key adds the Pro pack of 21 extra checks, the client report with a pre-launch checklist, and for Business white-label reports, all run on your own machine and CI. A year of new checks is included and you keep the key. Your code never leaves. Set `SIGSHIP_KEY` to your key and run `npx sigship`.
+- **Self-hosted Pro ($149) and Business ($499), paid once, on sale now.** A licence key adds the Pro pack of 47 extra checks, the client report with a pre-launch checklist, and for Business white-label reports, all run on your own machine and CI. A year of new checks is included and you keep the key. Your code never leaves. Set `SIGSHIP_KEY` to your key and run `npx sigship`.
 - **SIGSHIP Cloud: Solo, Team and Agency, monthly or yearly (from $19 a month billed yearly), on the waitlist.** Connect a repo from GitHub, Lovable, Bolt, Replit and other AI tools, and SIGSHIP checks every push, watches your live site and tells you what to fix in plain English.
 
 See every feature, [buy Pro or Business](https://sigship.dev/pricing/), or join the Cloud waitlist.

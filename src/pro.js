@@ -1,5 +1,6 @@
 // Loads the Pro pack for Pro and Business. Without SIGSHIP_KEY this does nothing and makes no network call.
-// With a key it sends the key, a one-way repo fingerprint and the SIGSHIP version, never code, file names or findings.
+// With a key it sends the key, a one-way repo fingerprint, the SIGSHIP version and the pack format it reads, never code,
+// file names or findings.
 // The server answers with the newest version, so an old copy can say it is out of date.
 // It asks the server on every run, so a key that has ended stops working on the next run.
 // A network problem never fails a scan: it falls back to a download less than 3 days old, then to the free checks.
@@ -8,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { compareVersions, compilePack } from './pack.js';
+import { PACK_LEVEL, compareVersions, compilePack } from './pack.js';
 
 const API = 'https://api.sigship.dev/v1/pack';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -78,7 +79,7 @@ export async function loadPro(target = '.', { env = process.env, fetch = globalT
     response = await fetch(env.SIGSHIP_API || API, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ key, repo, client: VERSION }),
+      body: JSON.stringify({ key, repo, client: VERSION, engine: PACK_LEVEL }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {

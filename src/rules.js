@@ -265,7 +265,7 @@ function skipString(text, i) {
 
 // The text inside the brackets that open at or after index, skipping brackets inside strings:
 // { body, start, end }, where start is the first character inside and end the closing bracket.
-function balanced(text, index, open = '{', close = '}') {
+export function balanced(text, index, open = '{', close = '}') {
   const start = text.indexOf(open, index);
   if (start < 0) return null;
   let depth = 0;
@@ -280,7 +280,7 @@ function balanced(text, index, open = '{', close = '}') {
 
 // Splits an argument list or an object body at the commas that are not inside brackets or strings.
 // Each part keeps its offset in body, so a finding can point at its own line.
-function splitTopLevel(body) {
+export function splitTopLevel(body) {
   const parts = [];
   let depth = 0;
   let from = 0;
@@ -358,15 +358,15 @@ function blankStrings(text) {
 // only judge files they can place.
 
 const DIRECTIVE_AT_TOP = (word) => new RegExp(`^(?:\\s|//[^\\n]*\\n|/\\*[\\s\\S]*?\\*/)*['"]use ${word}['"]`);
-const USE_SERVER = DIRECTIVE_AT_TOP('server');
+export const USE_SERVER = DIRECTIVE_AT_TOP('server');
 const USE_CLIENT = DIRECTIVE_AT_TOP('client');
-const isEdgeFunction = (path) => /(^|\/)supabase\/functions\/(?!_)[^/]+\//.test(path);
+export const isEdgeFunction = (path) => /(^|\/)supabase\/functions\/(?!_)[^/]+\//.test(path);
 // Frameworks that render on the server: their app/ and routes/ files are not plain browser code.
 const SSR_FRAMEWORK = /^(?:next|nuxt|astro|gatsby|@sveltejs\/kit|@remix-run\/[\w-]+|@react-router\/dev|@tanstack\/(?:react-)?start|@solidjs\/start|@builder\.io\/qwik-city|vike|@redwoodjs\/[\w-]+|@analogjs\/platform)$/;
 const SPA_TOOL = /^(?:vite|react-scripts|expo|react-native|parcel|@vitejs\/plugin-[\w-]+)$/;
 
 // The dependencies that apply to a path: those of the deepest package.json above it, else the root's.
-function depsFinder(files, rootDeps) {
+export function depsFinder(files, rootDeps) {
   const subs = subPackages(files).sort((a, b) => b.dir.length - a.dir.length);
   return (path) => {
     const sub = subs.find((p) => inDir(p.dir, path));
@@ -378,7 +378,7 @@ const isSpa = (deps) => {
   return names.some((d) => SPA_TOOL.test(d)) && !names.some((d) => SSR_FRAMEWORK.test(d));
 };
 
-function isServerFile(f, deps = {}) {
+export function isServerFile(f, deps = {}) {
   if (/\.py$/.test(f.path)) return true;
   if (SERVER_PATH.test(f.path) || isEdgeFunction(f.path)) return true;
   if (SERVER_ENTRY.test(f.path) && STARTS_SERVER.test(f.text)) return true;
@@ -389,7 +389,7 @@ function isServerFile(f, deps = {}) {
   return false;
 }
 
-function isBrowserFile(f, deps = {}) {
+export function isBrowserFile(f, deps = {}) {
   if (!CODE.test(f.path) || NOT_SHIPPED.test(f.path) || /\.(py|astro)$/.test(f.path) || isServerFile(f, deps)) return false;
   // Scripts, database folders and build config never ship to the browser. src/integrations/supabase/, where
   // Lovable keeps the browser's own Supabase client, does.
@@ -402,10 +402,10 @@ function isBrowserFile(f, deps = {}) {
 // ---------- Request values ----------
 // Names in a server file that hold what the caller sent: const { a, b } = await req.json(), const q = req.query.q,
 // const body = await request.json() and anything read from them later.
-const REQ_OBJ = String.raw`(?:req|request|c\.req|ctx\.request|event)`;
+export const REQ_OBJ = String.raw`(?:req|request|c\.req|ctx\.request|event)`;
 const REQ_SOURCE = String.raw`(?:await\s+)?(?:${REQ_OBJ}\.(?:body|query|params|json\(\s*\)|formData\(\s*\)|valid\(\s*['"]\w+['"]\s*\))|JSON\.parse\(\s*${REQ_OBJ}\.body\s*\)|Object\.fromEntries\(\s*(?:await\s+)?\w+)`;
 
-function requestNames(text) {
+export function requestNames(text) {
   const names = new Set();
   const addParts = (list) => {
     for (const part of list.split(',')) {
@@ -428,7 +428,7 @@ function requestNames(text) {
 
 // Whether an expression is a request value: req.body.x, await request.json(), searchParams.get('q'),
 // String(req.query.x), or a name from requestNames.
-function fromRequest(expr, names) {
+export function fromRequest(expr, names) {
   let e = expr.trim().replace(/^\.\.\./, '');
   const unwrap = e.match(/^(?:String|decodeURIComponent)\(\s*([\s\S]*)\)$/);
   if (unwrap) e = unwrap[1].trim();
@@ -507,7 +507,7 @@ const standInKey = (value) =>
   /x{4,}|\.{3}|[<>]|your|here|example|sample|placeholder|dummy|fake|test|changeme|replace|1234|abcd|0000/i.test(value) || new Set(value.replace(KEY_PREFIX, '')).size < 10;
 const GEMINI_CONTEXT = /@google\/genai|@google\/generative-ai|GoogleGenerativeAI|GoogleGenAI|generativelanguage\.googleapis\.com/;
 
-const tableName = (raw) => raw.replace(/"/g, '').replace(/^public\./i, '').toLowerCase();
+export const tableName = (raw) => raw.replace(/"/g, '').replace(/^public\./i, '').toLowerCase();
 
 // ---------- Small helpers shared by checks ----------
 

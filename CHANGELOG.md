@@ -2,6 +2,15 @@
 
 All notable changes to SIGSHIP are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.7.0 — 2026-12-02
+
+### Added
+- Pro pack format 3, so the Pro pack can carry deeper checks while staying data only. The engine now reads the SQL migrations as a whole (tables, columns, row level security, policies, grants, triggers, functions, views and storage buckets), Firebase rules by path, where each file runs (server, browser, edge function, server action), the values a request sends, and the code inside a call's braces. A Pro pack can now hold 47 checks, up from 21: users who can change their own role, plan or credits; tables anyone can read personal data from; roles users grant themselves; access decided by user_metadata; database functions, views, edge functions and server actions that skip the caller check; storage policies that only check the bucket; prices and email recipients taken from the request; whole request bodies saved; unverified login tokens; plain-text passwords; servers that fetch any URL; Firebase rules any signed-in user passes; and Next.js versions hit by CVE-2025-55182 (React2Shell).
+- A check that needs a newer pack format is left out, never an error, so a pack can carry checks for newer copies of SIGSHIP.
+
+### Changed
+- With a licence key, SIGSHIP also sends the number of the Pro pack format it reads, so the server sends only checks it can run. Copies before 0.7.0 keep getting the 21 checks they can read; update to get all 47.
+
 ## 0.6.3 — 2026-12-02
 
 ### Added

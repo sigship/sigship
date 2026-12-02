@@ -57,7 +57,7 @@ export const TRACKS = [
         cta: { label: 'Buy Pro', plan: 'pro' },
         lead: 'Everything in Free, plus',
         items: [
-          ['Pro pack of 21 extra checks', 'launch'],
+          ['Pro pack of 47 extra checks', 'launch'],
           ['Client-ready HTML report', 'launch'],
           ['Pull request comments and nightly checks', 'launch'],
           ['Slack alert when a nightly check fails', 'launch'],
@@ -193,7 +193,7 @@ export const FEATURES = [
     group: 'Checks',
     rows: [
       [`${RULES.length} core checks`, 'Leaked keys, committed .env files, open Supabase tables, unverified Stripe webhooks, AI routes with no spending brake and more.', all],
-      ['Pro pack, 21 checks', 'Open Firebase rules, public storage buckets, routes that change data with no auth, Razorpay, Paddle, Lemon Squeezy and Polar webhooks, upload limits, open redirects, weak session cookies, AI prompt and output checks, and Next.js versions with known holes.', paid, cloudLive],
+      ['Pro pack, 47 checks', 'Database policies that let users change their own role or plan, or read other people\'s personal data; edge functions, server actions and database functions that never check the caller; prices and email recipients taken from the request; Firebase rules any signed-in user passes; open storage buckets, routes that change data with no auth, payment webhooks, upload limits, open redirects, weak session cookies, AI prompt and output checks, and Next.js versions with known holes, React2Shell included.', paid, cloudLive],
       ['Known vulnerable packages', 'An opt-in online check: add --online and SIGSHIP sends package names and versions to the OSV advisory database, nothing else. Free for everyone.', all],
       ['Deep Supabase policy check', 'Finds policies that exist but do not restrict anything, the service key used in the browser, and email confirmation turned off.', paid, cloudLive],
       ['Security headers', 'Content security policy, clickjacking protection and HSTS in your Next.js, Vercel or Netlify config.', paid, cloudLive],

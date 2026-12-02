@@ -6,12 +6,12 @@
     "url": "https://github.com/sigship/sigship",
     "source": "github"
   },
-  "version": "0.6.3",
+  "version": "0.7.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "sigship",
-      "version": "0.6.3",
+      "version": "0.7.0",
       "packageArguments": [
         {
           "type": "positional",

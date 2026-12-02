@@ -42,7 +42,7 @@ const accepted = (result) => result.accepted ?? [];
 // What a GO ends with, in every format: the badge is how you show it.
 export const BADGE_HINT = 'Show it with: npx sigship badge <site>';
 // What a NO-GO ends with in the terminal: what the free run could not see, and where to get it.
-export const UPGRADE_HINT = `${amber('Keep it fixed:')} Pro adds 21 more checks. Cloud re-checks every night and keeps a live badge. https://sigship.dev/pricing/?from=cli`;
+export const UPGRADE_HINT = `${amber('Keep it fixed:')} Pro adds 47 more checks. Cloud re-checks every night and keeps a live badge. https://sigship.dev/pricing/?from=cli`;
 export const FEEDBACK_HINT = 'Wrong result or an idea? npx sigship report';
 const day = (iso) => String(iso).slice(0, 10);
 
