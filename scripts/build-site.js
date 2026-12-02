@@ -132,7 +132,8 @@ const header = () => `<header class="top">
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light">${SUN}${MOON}</button>
     <a class="icon-btn social" href="${GH}" target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)">${brandIcon('github', 18, true)}</a>
     <a class="icon-btn social" href="${DISCORD}" target="_blank" rel="noopener" aria-label="Discord (opens in a new tab)">${discordIcon(18)}</a>
-    ${BETA ? `<a class="nav-link" href="${APP_URL}/signin">Sign in</a>` : ''}
+    <a class="nav-link nav-signin" href="${APP_URL}/signin">Sign in</a>
+    <a class="btn btn-ghost btn-sm nav-signup" href="${APP_URL}/signin?from=site">Sign up free</a>
     <a class="btn btn-primary btn-sm nav-cta" href="${CHECK}">Check my app</a>
     <button class="burger" type="button" data-mobile-toggle aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
   </div>
@@ -141,6 +142,7 @@ const header = () => `<header class="top">
   <div class="links">${Object.values(MENUS).flat().map(([to, t]) => `<a href="${to}">${t}</a>`).join('')}</div>
   <div class="row"><button type="button" data-mode-toggle aria-pressed="false"><span class="s">Dev mode: off</span><span class="d">Dev mode: on</span></button><button type="button" data-theme-toggle aria-label="Switch between dark and light">${SUN}${MOON} Theme</button></div>
   <div class="row"><a href="${GH}" target="_blank" rel="noopener">${brandIcon('github', 16, true)} GitHub</a><a href="${DISCORD}" target="_blank" rel="noopener">${discordIcon(16)} Discord</a></div>
+  <div class="row"><a class="btn btn-ghost" href="${APP_URL}/signin">Sign in</a><a class="btn btn-ghost" href="${APP_URL}/signin?from=site">Sign up free</a></div>
   <div class="row"><a class="btn btn-primary" href="${CHECK}">Check my app</a></div>
 </div>
 </header>`;

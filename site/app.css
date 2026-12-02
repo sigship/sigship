@@ -160,9 +160,14 @@ html[data-dev] .mode-sw .knob i { left: 12px; }
 .icon-btn .sun, html.light .icon-btn .moon { display: none; }
 html.light .icon-btn .sun { display: block; }
 .nav-cta { display: none; }
+/* Sign in shows at every width; Sign up free joins it from 640px, like Check my app. */
+.nav-signin { white-space: nowrap; }
+.nav-signup { display: none; white-space: nowrap; }
 .burger { display: grid; place-content: center; gap: 6px; width: 40px; height: 40px; border-radius: 10px; }
 .burger i { display: block; width: 20px; height: 2px; background: var(--foreground); }
-@media (min-width: 640px) { .mode-sw { display: inline-flex; } .icon-btn { display: grid; } .nav-cta { display: inline-flex; } }
+@media (min-width: 640px) { .mode-sw { display: inline-flex; } .icon-btn { display: grid; } .nav-cta, .nav-signup { display: inline-flex; } }
+/* On a tablet the header is tight: the dev-mode switch gives way to the sign-in buttons. */
+@media (min-width: 640px) and (max-width: 1023px) { .mode-sw { display: none; } }
 @media (min-width: 768px) and (max-width: 1023px) { .navbar { gap: 12px; padding: 8px 12px; } .menus { gap: 0; } .menu-btn, .nav-link { padding: 6px 8px; font-size: .84rem; } .icon-btn.social { display: none; } .nav-acts { gap: 6px; } .nav-cta { padding: 0 14px; } }
 @media (min-width: 768px) { .menus { display: flex; } .burger { display: none; } }
 .mobile-menu { position: fixed; inset: calc(80px + var(--strip-h)) 12px auto; z-index: 55; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--popover); box-shadow: var(--shadow-float); max-height: calc(100vh - 100px); overflow: auto; }
