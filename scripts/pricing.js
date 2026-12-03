@@ -97,7 +97,7 @@ export const TRACKS = [
     plans: [
       {
         id: 'solo',
-        note: 'Yearly billing saves 20%. Cancel anytime. 14-day trial, no card.',
+        note: 'Yearly billing saves 20%. Cancel anytime. 14-day trial: card needed, nothing charged until day 14.',
         name: 'Solo',
         tag: 'Waitlist',
         price: '$19',
@@ -126,7 +126,7 @@ export const TRACKS = [
       },
       {
         id: 'team',
-        note: 'Yearly billing saves 20%. Cancel anytime. 14-day trial, no card.',
+        note: 'Yearly billing saves 20%. Cancel anytime. 14-day trial: card needed, nothing charged until day 14.',
         name: 'Team',
         tag: 'Waitlist',
         featured: true,
@@ -150,7 +150,7 @@ export const TRACKS = [
       },
       {
         id: 'agency',
-        note: 'Yearly billing saves 20%. Cancel anytime. 14-day trial, no card.',
+        note: 'Yearly billing saves 20%. Cancel anytime. 14-day trial: card needed, nothing charged until day 14.',
         name: 'Agency',
         tag: 'Waitlist',
         price: '$149',

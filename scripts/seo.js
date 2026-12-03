@@ -325,7 +325,7 @@ export const GUIDES = [
 <p>Copy the fix prompt and paste it into the builder's chat. When it's done, sync and download again, and re-run the check until it says <b>GO</b>.</p>
 <h2>5. Check the settings in your dashboards too</h2>
 <p>SIGSHIP reads your code, so it can't see settings you changed only on a website, like Supabase table rules made in the dashboard. Run Supabase's own security advisor as well. ${g('/guides/supabase-rls-explained/')}Supabase RLS, explained simply</a>.</p>`,
-    faq: [['Can SIGSHIP check my Lovable app without downloading it?', 'Yes, with SIGSHIP Cloud. Turn on your builder\'s GitHub sync (Lovable, Bolt, Replit and v0 all have one), connect the repo, and Cloud checks the app every night. It starts with a 14-day free trial, no card. The free tool reads code on your computer, so for that one you download the project first.'], ['Will running SIGSHIP change my app?', 'No. It only reads your files. Your AI tool makes the fixes.']],
+    faq: [['Can SIGSHIP check my Lovable app without downloading it?', 'Yes, with SIGSHIP Cloud. Turn on your builder\'s GitHub sync (Lovable, Bolt, Replit and v0 all have one), connect the repo, and Cloud checks the app every night. It starts with a 14-day free trial: a card is needed at checkout, and nothing is charged until day 14. The free tool reads code on your computer, so for that one you download the project first.'], ['Will running SIGSHIP change my app?', 'No. It only reads your files. Your AI tool makes the fixes.']],
   },
   {
     slug: 'supabase-rls-explained',
