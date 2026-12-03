@@ -169,6 +169,8 @@ export async function support(request, env, { fetch = globalThis.fetch, now = Da
     if (await store(row, env, fetch)) delivered = true;
   }
   console.log(JSON.stringify({ event: 'support_report', ticket, topic, source, delivered }));
+  // A count per ticket for the team's own numbers: ticket number, topic, where it came from, country. Never the words.
+  try { env.SUPPORT_EVENTS?.writeDataPoint({ indexes: [topic], blobs: [ticket, topic, source, context.country], doubles: [1] }); } catch {}
   if (!delivered) return reply(502, false, 'We could not send that just now. Please email support@sigship.dev, and nothing will be lost.');
   if (env.RESEND_KEY) { try { await resend(env, fetch, { to: [email], subject: ack.subject, text: ack.text, html: ack.html }); } catch {} }
   return wantsTicket(reply, ticket, request);

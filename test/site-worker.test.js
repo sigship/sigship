@@ -591,7 +591,8 @@ describe('support reports', () => {
 
   it('emails the inbox with Reply-To set to the person, stores a row, and answers with a ticket', async () => {
     const sent = []; const calls = [];
-    const env = { SUPPORT_MAIL: { send: async (m) => sent.push(m) }, SUPPORT_INBOX: 'inbox@example.com', WAITLIST_URL: 'https://store.example/x', RESEND_KEY: 'rk' };
+    const points = [];
+    const env = { SUPPORT_MAIL: { send: async (m) => sent.push(m) }, SUPPORT_INBOX: 'inbox@example.com', WAITLIST_URL: 'https://store.example/x', RESEND_KEY: 'rk', SUPPORT_EVENTS: { writeDataPoint: (p) => points.push(p) } };
     const fetch = async (url, init) => { calls.push([url, JSON.parse(init.body)]); return new Response(JSON.stringify({ ok: true }), { status: 200 }); };
     const res = await support(form(good), env, { fetch, now: () => 10_000, EmailMessage: FakeMessage, random: rand });
     assert.equal(res.status, 200);
@@ -610,6 +611,8 @@ describe('support reports', () => {
     assert.deepEqual(ack.to, ['asha@example.com']);
     assert.match(ack.subject, /SIG-ABCDEF/);
     assert.match(ack.html, /Your ticket/);
+    // One count for the team's numbers: ticket, topic, source, country, and never the words.
+    assert.deepEqual(points, [{ indexes: ['licence'], blobs: ['SIG-ABCDEF', 'licence', 'cli', ''], doubles: [1] }]);
   });
 
   it('says so, and points to the email address, when nothing could deliver it', async () => {

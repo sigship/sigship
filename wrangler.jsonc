@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-01",
   "routes": [{ "pattern": "sigship.dev", "custom_domain": true }],
   // Buy-button clicks: counted in Analytics Engine and kept in Workers Logs (see worker/site.js, buy()).
-  "analytics_engine_datasets": [{ "binding": "BUY_CLICKS", "dataset": "sigship_buy_clicks" }, { "binding": "FEEDBACK", "dataset": "sigship_feedback" }],
+  "analytics_engine_datasets": [{ "binding": "BUY_CLICKS", "dataset": "sigship_buy_clicks" }, { "binding": "FEEDBACK", "dataset": "sigship_feedback" }, { "binding": "SUPPORT_EVENTS", "dataset": "sigship_support" }],
   "observability": { "enabled": true },
   // Support reports (worker/site.js, support()): emailed to the inbox in the secret SUPPORT_INBOX, a verified
   // Email Routing destination, and limited to 5 a minute per address.
